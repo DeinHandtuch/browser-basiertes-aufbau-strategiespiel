@@ -1,0 +1,30 @@
+# Caddy besorgt und erneuert das HTTPS-Zertifikat für die Domain von selbst.
+{$SITE_ADDRESS} {
+	root * /var/www/html/public
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-X-Powered-By
+	}
+
+	@static path /css/* /js/* /img/*
+	header @static {
+		Cache-Control "public, max-age=604800"
+		X-Content-Type-Options nosniff
+	}
+
+	# Nur index.php darf ausgeführt werden.
+	@forbidden {
+		path *.php */.*
+		not path /index.php
+	}
+	respond @forbidden 404
+
+	php_fastcgi app:9000
+	file_server
+	log
+}

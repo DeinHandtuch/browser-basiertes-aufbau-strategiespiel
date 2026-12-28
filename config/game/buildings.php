@@ -1,0 +1,145 @@
+<?php
+
+/*
+| Alle Gebäude in der Reihenfolge der Anzeige.
+| start    = Stufe in einem neu gegründeten Dorf
+| max      = höchste Stufe
+| cost     = Kosten der ersten Stufe, jede weitere kostet mehr (construction.php)
+| seconds  = Bauzeit der ersten Stufe bei Hauptgebäude 1 und Geschwindigkeit 1
+| population = Bevölkerung, die das Gebäude auf der höchsten Stufe braucht, zusammen
+|            10.000. Niedrige Stufen brauchen viel weniger (construction.php). Hof und
+|            Lager brauchen keine, damit sich ein volles Dorf immer noch ausbauen lässt.
+| requires = Gebäude und Stufen, die vorher stehen müssen
+*/
+return [
+    'headquarters' => [
+        'name' => 'Hauptgebäude',
+        'description' => 'Verkürzt die Bauzeit aller Gebäude.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 100, 'clay' => 90, 'iron' => 60],
+        'seconds' => 900,
+        'population' => 1300,
+        'requires' => [],
+    ],
+    'woodcutter' => [
+        'name' => 'Holzfäller',
+        'description' => 'Liefert Holz.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 40, 'clay' => 70, 'iron' => 45],
+        'seconds' => 600,
+        'population' => 1100,
+        'requires' => [],
+    ],
+    'clay_pit' => [
+        'name' => 'Lehmgrube',
+        'description' => 'Liefert Lehm.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 70, 'clay' => 40, 'iron' => 45],
+        'seconds' => 600,
+        'population' => 1100,
+        'requires' => [],
+    ],
+    'iron_mine' => [
+        'name' => 'Eisenmine',
+        'description' => 'Liefert Eisen.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 60, 'clay' => 75, 'iron' => 30],
+        'seconds' => 720,
+        'population' => 1100,
+        'requires' => [],
+    ],
+    'storage' => [
+        'name' => 'Lager',
+        'description' => 'Bestimmt, wie viel du von jedem Rohstoff lagern kannst.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 80, 'clay' => 60, 'iron' => 25],
+        'seconds' => 660,
+        'population' => 0,
+        'requires' => [],
+    ],
+    'farm' => [
+        'name' => 'Bauernhof',
+        'description' => 'Ernährt Bewohner und Truppen.',
+        'start' => 1,
+        'max' => 30,
+        'cost' => ['wood' => 60, 'clay' => 55, 'iron' => 20],
+        'seconds' => 720,
+        'population' => 0,
+        'requires' => [],
+    ],
+    'hideout' => [
+        'name' => 'Versteck',
+        'description' => 'Schützt Rohstoffe vor Plünderern.',
+        'start' => 0,
+        'max' => 10,
+        'cost' => ['wood' => 40, 'clay' => 45, 'iron' => 30],
+        'seconds' => 420,
+        'population' => 300,
+        'requires' => [],
+    ],
+    'barracks' => [
+        'name' => 'Kaserne',
+        'description' => 'Bildet Fußtruppen aus.',
+        'start' => 0,
+        'max' => 25,
+        'cost' => ['wood' => 180, 'clay' => 140, 'iron' => 120],
+        'seconds' => 1800,
+        'population' => 1000,
+        'requires' => ['headquarters' => 3],
+    ],
+    'wall' => [
+        'name' => 'Wall',
+        'description' => 'Stärkt deine Verteidigung.',
+        'start' => 0,
+        'max' => 20,
+        'cost' => ['wood' => 60, 'clay' => 130, 'iron' => 40],
+        'seconds' => 1500,
+        'population' => 500,
+        'requires' => ['barracks' => 1],
+    ],
+    'market' => [
+        'name' => 'Markt',
+        'description' => 'Ermöglicht den Handel mit anderen Spielern.',
+        'start' => 0,
+        'max' => 25,
+        'cost' => ['wood' => 150, 'clay' => 110, 'iron' => 70],
+        'seconds' => 1800,
+        'population' => 700,
+        'requires' => ['headquarters' => 3, 'storage' => 2],
+    ],
+    'stable' => [
+        'name' => 'Stall',
+        'description' => 'Bildet Späher und Kavallerie aus.',
+        'start' => 0,
+        'max' => 20,
+        'cost' => ['wood' => 250, 'clay' => 200, 'iron' => 220],
+        'seconds' => 3000,
+        'population' => 1100,
+        'requires' => ['headquarters' => 10, 'barracks' => 5],
+    ],
+    'workshop' => [
+        'name' => 'Werkstatt',
+        'description' => 'Baut Rammböcke.',
+        'start' => 0,
+        'max' => 15,
+        'cost' => ['wood' => 320, 'clay' => 180, 'iron' => 280],
+        'seconds' => 3600,
+        'population' => 900,
+        'requires' => ['headquarters' => 10, 'stable' => 3],
+    ],
+    'residence' => [
+        'name' => 'Residenz',
+        'description' => 'Bildet Statthalter aus, die Dörfer erobern.',
+        'start' => 0,
+        'max' => 4,
+        'cost' => ['wood' => 16000, 'clay' => 20000, 'iron' => 14000],
+        'seconds' => 28800,
+        'population' => 900,
+        'requires' => ['headquarters' => 20, 'market' => 10, 'workshop' => 5],
+    ],
+];

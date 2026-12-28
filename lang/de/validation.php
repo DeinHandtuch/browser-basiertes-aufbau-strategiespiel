@@ -1,0 +1,58 @@
+<?php
+
+// Regeln, die hier fehlen, erscheinen auf Englisch. Bei neuen Regeln ergänzen.
+return [
+    'array' => ':Attribute muss eine Liste sein.',
+    'between' => [
+        'numeric' => ':Attribute muss zwischen :min und :max liegen.',
+        'string' => ':Attribute muss zwischen :min und :max Zeichen lang sein.',
+    ],
+    'boolean' => ':Attribute muss ja oder nein sein.',
+    'confirmed' => 'Die beiden Eingaben stimmen nicht überein.',
+    'email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
+    'exists' => ':Attribute gibt es nicht.',
+    'in' => ':Attribute ist ungültig.',
+    'integer' => ':Attribute muss eine ganze Zahl sein.',
+    'max' => [
+        'numeric' => ':Attribute darf höchstens :max sein.',
+        'string' => ':Attribute darf höchstens :max Zeichen lang sein.',
+    ],
+    'min' => [
+        'numeric' => ':Attribute muss mindestens :min sein.',
+        'string' => ':Attribute muss mindestens :min Zeichen lang sein.',
+    ],
+    'regex' => ':Attribute hat ein ungültiges Format.',
+    'required' => 'Bitte fülle dieses Feld aus.',
+    'string' => ':Attribute muss ein Text sein.',
+    'unique' => ':Attribute ist bereits vergeben.',
+
+    'attributes' => [
+        'name' => 'Spielername',
+        'email' => 'E-Mail-Adresse',
+        'password' => 'Passwort',
+        'amount' => 'Anzahl',
+        'x' => 'X-Koordinate',
+        'y' => 'Y-Koordinate',
+        'goods' => 'Rohstoffe',
+        'goods.*' => 'Rohstoffmenge',
+        'sell' => 'angebotener Rohstoff',
+        'buy' => 'gesuchter Rohstoff',
+        'sell_amount' => 'angebotene Menge',
+        'buy_amount' => 'gesuchte Menge',
+        'lots' => 'Zahl der Pakete',
+        'take' => 'Zahl der Pakete',
+        'player' => 'Spielername',
+        'tag' => 'Kürzel',
+        'description' => 'Beschreibung',
+        'role' => 'Rolle',
+        'to' => 'Empfänger',
+        'subject' => 'Betreff',
+        'title' => 'Titel',
+        'body' => 'Text',
+        'reason' => 'Begründung',
+        'days' => 'Dauer',
+        'status' => 'Entscheidung',
+        'units.*' => 'Anzahl',
+        'units' => 'Auswahl',
+    ],
+];

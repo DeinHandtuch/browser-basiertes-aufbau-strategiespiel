@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Game;
+
+use App\Enums\Building;
+use App\Enums\MovementType;
+use App\Enums\OrderStatus;
+use App\Enums\Resource;
+use App\Models\BuildOrder;
+use App\Models\Movement;
+use App\Models\Village;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Bereitet Angaben auf, die mehrere Seiten eines Dorfs zeigen.
+ */
+class VillageView
+{
+    public function __construct(
+        private readonly Economy $economy,
+        private readonly Movements $movements,
+        private readonly Garrison $garrison,
+        private readonly Recruitment $recruitment,
+        private readonly TroopRules $troops,
+    ) {}
+
+    /** @return array{population: int, populationCapacity: int} */
+    public function population(Village $village): array
+    {
+        return [
+            'population' => $this->garrison->populationUsed($village),
+            'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
+        ];
+    }
+
+    /**
+     * Alle Dörfer eines Spielers auf einen Blick. Fragt je Angabe nur einmal,
+     * egal wie viele Dörfer es sind.
+     *
+     * @param  Collection<int, Village>  $villages
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function overview(Collection $villages, CarbonImmutable $now): Collection
+    {
+        $ids = $villages->pluck('id')->all();
+        $troops = $this->garrison->belongingToEach($ids);
+        $orders = BuildOrder::whereIn('village_id', $ids)->where('status', OrderStatus::Active)->oldest('id')->get()->groupBy('village_id');
+        $attacks = Movement::whereIn('target_village_id', $ids)->where('status', OrderStatus::Active)->where('type', MovementType::Attack)
+            ->groupBy('target_village_id')->selectRaw('target_village_id, count(*) as total')->pluck('total', 'target_village_id');
+
+        return $villages->toBase()->map(fn (Village $village): array => [
+            'village' => $village,
+            ...$this->resources($village, $now),
+            'population' => $this->garrison->populationUsed($village, $orders->get($village->id) ?? [], $troops[$village->id] ?? []),
+            'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
+            'building' => $orders->get($village->id)?->map(fn (BuildOrder $order): string => "{$order->building->label()} {$order->target_level}")->implode(', '),
+            'attacks' => (int) ($attacks[$village->id] ?? 0),
+        ]);
+    }
+
+    /** @return array{resources: list<array<string, mixed>>, capacity: int} */
+    public function resources(Village $village, CarbonImmutable $now): array
+    {
+        $storage = $village->level(Building::Storage);
+
+        return [
+            'capacity' => $this->economy->storageCapacity($storage),
+            'resources' => array_map(function (Resource $resource) use ($village, $now, $storage): array {
+                $level = $village->level($resource->producer());
+                $stock = $village->stockAt($resource, $now);
+
+                return [
+                    'key' => $resource->value,
+                    'label' => $resource->label(),
+                    'milli' => $stock,
+                    'perHour' => $this->economy->effectivePerHour($level),
+                    'msUntilFull' => $this->economy->msUntilFull($stock, $level, $storage),
+                ];
+            }, Resource::cases()),
+        ];
+    }
+
+    /**
+     * Alles, was gerade im Dorf steht, samt Unterstützung und Einheiten, die
+     * fertig, aber noch nicht verbucht sind.
+     *
+     * @return array<string, int>
+     */
+    public function troops(Village $village, CarbonImmutable $now): array
+    {
+        $total = [];
+        foreach ($this->garrison->groupsAt($village->id) as $group) {
+            foreach ($group as $unit => $amount) {
+                $total[$unit] = ($total[$unit] ?? 0) + $amount;
+            }
+        }
+        foreach ($this->recruitment->queue($village) as $order) {
+            $total[$order->unit->value] = ($total[$order->unit->value] ?? 0) + $order->completedAt($now) - $order->completed;
+        }
+
+        return array_filter($total);
+    }
+
+    /**
+     * Eigene Truppen unterwegs und fremde, die auf dem Weg hierher sind.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function movements(Village $village, CarbonImmutable $now): Collection
+    {
+        return Movement::with(['units', 'origin:id,name,x,y', 'target:id,name,x,y'])
+            ->where('status', OrderStatus::Active)
+            ->where(fn ($query) => $query
+                ->where('home_village_id', $village->id)
+                // Fremde Späher bleiben unbemerkt.
+                ->orWhere(fn ($q) => $q->where('target_village_id', $village->id)
+                    ->whereIn('type', [MovementType::Attack, MovementType::Support])))
+            ->orderBy('arrives_at')->orderBy('id')->get()
+            ->map(function (Movement $movement) use ($village, $now): array {
+                $own = $movement->home_village_id === $village->id;
+
+                return [
+                    'id' => $movement->id,
+                    'label' => $movement->type->label(),
+                    'own' => $own,
+                    'danger' => ! $own && $movement->type === MovementType::Attack,
+                    'other' => $movement->target_village_id === $village->id ? $movement->origin : $movement->target,
+                    'inbound' => $movement->target_village_id === $village->id,
+                    'ms' => $movement->arrives_at->getTimestampMs() - $now->getTimestampMs(),
+                    // Wie stark ein Angriff ist, erfährt der Verteidiger nicht.
+                    'units' => $own ? $movement->amounts() : null,
+                    'canRecall' => $own && $this->movements->canRecall($movement, $now),
+                ];
+            })->toBase();
+    }
+}

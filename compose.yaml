@@ -1,0 +1,86 @@
+# Lokale Entwicklungsumgebung. Start: docker compose up -d
+# Die Zugangsdaten hier gelten nur lokal und dürfen nie auf einem echten Server landen.
+name: aufbauspiel
+
+services:
+  # Lädt die PHP-Bibliotheken nach vendor/ und beendet sich danach wieder.
+  composer:
+    image: composer:2
+    volumes:
+      - .:/app
+      - composer-cache:/tmp/cache
+    environment:
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    command:
+      - sh
+      - -c
+      - composer install --no-interaction --no-scripts && chown -R "$$(stat -c %u:%g composer.json)" vendor
+
+  # PHP mit Laravel. Richtet beim Start .env, Schlüssel und Datenbanktabellen ein.
+  app:
+    build: docker/php
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      composer:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    healthcheck:
+      # PHP nimmt erst Verbindungen an, wenn die Einrichtung fertig ist.
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+    restart: unless-stopped
+
+  # Arbeitet fällige Ereignisse ab, z. B. fertige Gebäude.
+  worker:
+    build: docker/php
+    command: ["artisan", "game:work"]
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: aufbauspiel
+      MARIADB_USER: aufbauspiel
+      MARIADB_PASSWORD: lokal
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/mariadb/testdatenbank.sql:/docker-entrypoint-initdb.d/testdatenbank.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  # Fängt alle E-Mails ab: http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  composer-cache:

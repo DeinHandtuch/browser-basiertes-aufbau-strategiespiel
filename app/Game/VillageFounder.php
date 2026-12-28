@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Game;
+
+use App\Enums\Building;
+use App\Exceptions\GameRuleException;
+use App\Models\User;
+use App\Models\Village;
+use App\Models\World;
+use App\Models\WorldPlayer;
+use Illuminate\Support\Facades\DB;
+
+class VillageFounder
+{
+    public function __construct(
+        private readonly Construction $construction,
+        private readonly WorldMap $map,
+        private readonly Worlds $worlds,
+    ) {}
+
+    /**
+     * Liefert das erste Dorf des Spielers in der aktuellen Welt und gründet es,
+     * falls er dort keines hat.
+     */
+    public function ensureVillage(User $user): Village
+    {
+        return $user->villages()->oldest('id')->first()
+            ?? DB::transaction(function () use ($user): Village {
+                // Sperrt den Spieler, damit zwei gleichzeitige Anfragen nicht
+                // zwei Startdörfer ergeben.
+                User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+                // Mit Sperre lesen: zeigt auch Dörfer, die gerade erst entstanden sind.
+                return $user->villages()->oldest('id')->lockForUpdate()->first() ?? $this->foundFor($user);
+            }, 3);
+    }
+
+    /** Startdorf mit Anfängerschutz, auch für Spieler, die ihr letztes Dorf verloren haben. */
+    private function foundFor(User $user): Village
+    {
+        $this->checkRoom($user);
+
+        $protectedUntil = now()->addSeconds((int) round($this->worlds->current()->protection_hours * 3600));
+        WorldPlayer::upsert(
+            [['world_id' => $this->worlds->id(), 'user_id' => $user->id, 'protected_until' => $protectedUntil, 'joined_at' => now()]],
+            ['user_id', 'world_id'],
+            ['protected_until'],
+        );
+
+        return $this->found($user, "Dorf von {$user->name}", $this->startLevels());
+    }
+
+    /** Wer schon dabei ist, darf immer zurück. Sonst zählt das Spielerlimit der Welt. */
+    private function checkRoom(User $user): void
+    {
+        // Erst sperren, dann zählen: Zwei neue Spieler dürfen sich nicht den letzten Platz teilen.
+        $world = World::lockForUpdate()->findOrFail($this->worlds->id());
+        $world->mustRun();
+        if ($world->max_players === null) {
+            return;
+        }
+        $players = WorldPlayer::where('world_id', $world->id)->lockForUpdate()->pluck('user_id');
+        if ($players->doesntContain($user->id) && $world->isFull($players->count())) {
+            throw new GameRuleException('Diese Welt ist voll.');
+        }
+    }
+
+    /**
+     * Ergänzt verlassene Dörfer, bis es für die Zahl der Spielerdörfer genug gibt.
+     *
+     * @return int Anzahl der neuen Dörfer
+     */
+    public function replenishAbandoned(int $limit = 100): int
+    {
+        $rules = config('game.world.abandoned');
+        $here = Village::where('world_id', $this->worlds->id());
+        $players = $here->clone()->whereNotNull('user_id')->distinct()->count('user_id');
+        $missing = $rules['initial'] + $this->worlds->current()->abandoned_per_player * $players - $here->clone()->whereNull('user_id')->count();
+        // Die Karte nie weiter füllen als vorgesehen, neue Spieler brauchen Platz.
+        $free = (int) (config('game.world.size') ** 2 * config('game.world.settlement_density')) - $here->count();
+        $count = max(0, min($missing, $free, $limit));
+
+        for ($i = 0; $i < $count; $i++) {
+            $levels = [];
+            foreach ($rules['levels'] as $building => [$min, $max]) {
+                $levels[$building] = random_int($min, $max);
+            }
+            $founded = DB::transaction(function () use ($rules, $levels): bool {
+                // Mit Sperre: Die Welt kann in diesem Moment zu Ende gehen.
+                if (World::lockForUpdate()->findOrFail($this->worlds->id())->isFinished()) {
+                    return false;
+                }
+                $this->found(null, $rules['name'], $levels);
+
+                return true;
+            }, 3);
+            if (! $founded) {
+                return $i;
+            }
+        }
+
+        return $count;
+    }
+
+    /** @return array<string, int> */
+    private function startLevels(): array
+    {
+        return array_map(fn (array $building): int => $building['start'], config('game.buildings'));
+    }
+
+    /** @param  array<string, int>  $levels */
+    private function found(?User $user, string $name, array $levels): Village
+    {
+        return $this->map->settle(function (int $x, int $y) use ($user, $name, $levels): Village {
+            $stock = array_map(fn (int $amount): int => $amount * Economy::MILLI, config('game.economy.start_resources'));
+
+            $village = new Village;
+            $village->forceFill([
+                'world_id' => $this->worlds->id(),
+                'user_id' => $user?->id,
+                'name' => $name,
+                'x' => $x,
+                'y' => $y,
+                ...$stock,
+                'resources_at' => now(),
+                'loyalty_at' => now(),
+                // Zufällig versetzt, damit nicht alle Dörfer gleichzeitig wachsen
+                'grown_at' => $user ? null : now()->subSeconds(random_int(0, $this->worlds->current()->growthSeconds() ?? 0)),
+                'points' => $this->construction->points($levels),
+            ])->save();
+
+            foreach (array_filter($levels) as $building => $level) {
+                $village->buildings()->forceCreate(['building' => Building::from($building), 'level' => $level]);
+            }
+
+            return $village->refresh();
+        });
+    }
+}

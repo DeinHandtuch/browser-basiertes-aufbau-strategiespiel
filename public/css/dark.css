@@ -1,0 +1,47 @@
+/* Dunkler Modus: nur andere Farben, alles Übrige steht in game.css */
+:root {
+    color-scheme: dark;
+    --forest: #14201b;
+    --forest-soft: #264036;
+    --ground: #161c19;
+    --surface: #202824;
+    --ink: #e6eae3;
+    --muted: #a6b1a8;
+    --line: #3b463f;
+    --clay: #b04f28;
+    --clay-dark: #94401f;
+    --error: #ff9d92;
+    --link: #f2a883;
+    --accent: #d3e3d8;
+    --accent-soft: #6f9a86;
+    --field: #161c19;
+    --field-line: #75827a;
+    --hover: #2c3832;
+    --track: #3b463f;
+    --off: #2a332e;
+    --off-line: #46524b;
+    --quote: #29332d;
+    --good: #23392b;
+    --good-line: #4d7a58;
+    --bad: #42241f;
+    --bad-line: #8c4a41;
+    --bad-ink: #ffc9c1;
+    --me: #40391f;
+    --sky: #131d33;
+    --sky-low: #33415c;
+    --hill-far: #2b3c4c;
+    --hill-mid: #2c4539;
+    --hill-near: #32523a;
+}
+.theme .to-dark { display: none; }
+.theme .to-light { display: inline-flex; }
+.scene:not(.night), .portrait, .map .tile, .legend .tile, .viewport, .world-map svg { filter: brightness(.82); }
+.viewport .tile { filter: none; }
+.plot:hover .plot-name, .plot:hover .troop-count { fill: #94401f; }
+.hero-art .stars { display: inline; }
+.hero-art .sun { fill: #f1eddc; }
+.hero-art .road { fill: #8f8463; }
+.hero-art .tree { fill: #29493a; }
+.dot { outline: 1px solid #a6b1a8; }
+/* Dunkle Umrisse gehen auf dunklem Grund sonst unter */
+img[src$="time.svg"], img[src$="iron.svg"] { filter: brightness(1.35); }
