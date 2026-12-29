@@ -463,6 +463,36 @@ class TroopsTest extends TestCase
             ->assertSee('Feindlicher Angriff')->assertSee('Räubernest')->assertDontSee('777');
     }
 
+    public function test_sword_counts_incoming_attacks_and_leads_to_the_movements(): void
+    {
+        $this->garrison(['axeman' => 20, 'scout' => 5]);
+        $target = $this->village(100, 110, ['headquarters' => 3, 'barracks' => 1, 'market' => 1, 'farm' => 5, 'storage' => 5]);
+        $second = $this->village(100, 111, ['farm' => 5], $target->user);
+        $pages = ["/spiel/dorf/{$target->id}", "/spiel/dorf/{$target->id}/gebaeude/barracks", "/spiel/dorf/{$target->id}/truppen", "/spiel/dorf/{$target->id}/markt", '/spiel/doerfer'];
+        $sword = fn (int $count): string => '/alt="Eingehende Angriffe:"[^>]*>'.$count.'</';
+
+        // Spionage verrät sich nicht.
+        $this->send($target, 'attack', ['scout' => 5])->assertSessionHasNoErrors();
+        $this->actingAs($target->user);
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSee('sword.svg');
+        }
+
+        $this->actingAs($this->home->user);
+        $this->send($target, 'attack', ['axeman' => 5])->assertSessionHasNoErrors();
+        $this->send($target, 'attack', ['axeman' => 5])->assertSessionHasNoErrors();
+        $this->get("/spiel/dorf/{$this->home->id}")->assertOk()->assertDontSee('sword.svg');
+
+        $this->actingAs($target->user);
+        foreach ($pages as $page) {
+            $html = $this->get($page)->assertOk()->assertSee("/spiel/dorf/{$target->id}#truppenbewegungen", false)->getContent();
+            $this->assertMatchesRegularExpression($sword(2), $html, $page);
+            $this->assertSame(1, substr_count($html, 'sword.svg'), $page);
+        }
+        $this->get($pages[0])->assertSee('id="truppenbewegungen"', false);
+        $this->get("/spiel/dorf/{$second->id}")->assertOk()->assertDontSee('sword.svg');
+    }
+
     public function test_send_page_shows_travel_times(): void
     {
         $this->garrison(['axeman' => 10]);

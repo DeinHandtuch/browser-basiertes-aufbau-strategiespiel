@@ -25,13 +25,31 @@ class VillageView
         private readonly TroopRules $troops,
     ) {}
 
-    /** @return array{population: int, populationCapacity: int} */
-    public function population(Village $village): array
+    /**
+     * Was oben neben dem Dorfnamen steht.
+     *
+     * @return array{population: int, populationCapacity: int, attacks: int}
+     */
+    public function headline(Village $village): array
     {
         return [
             'population' => $this->garrison->populationUsed($village),
             'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
+            'attacks' => $this->attacksOn([$village->id])[$village->id] ?? 0,
         ];
+    }
+
+    /**
+     * Angriffe auf dem Weg zu diesen Dörfern. Spionage bleibt unbemerkt und zählt nicht.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int> Anzahl je Dorf, Dörfer ohne Angriff fehlen
+     */
+    private function attacksOn(array $ids): array
+    {
+        return Movement::whereIn('target_village_id', $ids)->where('status', OrderStatus::Active)->where('type', MovementType::Attack)
+            ->groupBy('target_village_id')->selectRaw('target_village_id, count(*) as total')->pluck('total', 'target_village_id')
+            ->map(fn ($total): int => (int) $total)->all();
     }
 
     /**
@@ -46,8 +64,7 @@ class VillageView
         $ids = $villages->pluck('id')->all();
         $troops = $this->garrison->belongingToEach($ids);
         $orders = BuildOrder::whereIn('village_id', $ids)->where('status', OrderStatus::Active)->oldest('id')->get()->groupBy('village_id');
-        $attacks = Movement::whereIn('target_village_id', $ids)->where('status', OrderStatus::Active)->where('type', MovementType::Attack)
-            ->groupBy('target_village_id')->selectRaw('target_village_id, count(*) as total')->pluck('total', 'target_village_id');
+        $attacks = $this->attacksOn($ids);
 
         return $villages->toBase()->map(fn (Village $village): array => [
             'village' => $village,
@@ -55,7 +72,7 @@ class VillageView
             'population' => $this->garrison->populationUsed($village, $orders->get($village->id) ?? [], $troops[$village->id] ?? []),
             'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
             'building' => $orders->get($village->id)?->map(fn (BuildOrder $order): string => "{$order->building->label()} {$order->target_level}")->implode(', '),
-            'attacks' => (int) ($attacks[$village->id] ?? 0),
+            'attacks' => $attacks[$village->id] ?? 0,
         ]);
     }
 

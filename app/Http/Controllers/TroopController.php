@@ -57,7 +57,7 @@ class TroopController extends Controller
                 array_filter(Building::cases(), fn (Building $building): bool => $building->trainsUnits()),
             ),
             'stationed' => $this->stationed($village, $queue->all(), $now),
-            ...$this->view->population($village),
+            ...$this->view->headline($village),
         ]);
     }
 

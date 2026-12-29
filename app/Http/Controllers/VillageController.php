@@ -83,7 +83,7 @@ class VillageController extends Controller
             'daylight' => $request->user()->wantsDayAndNight() ? Daylight::at($now) : Daylight::always(),
             'now' => $now,
             ...$this->view->resources($village, $now),
-            ...$this->view->population($village),
+            ...$this->view->headline($village),
             'movements' => $this->view->movements($village, $now),
             'troops' => $this->view->troops($village, $now),
             'training' => $this->recruitment->queue($village),
@@ -108,7 +108,7 @@ class VillageController extends Controller
             'village' => $village,
             'now' => $now,
             ...$this->view->resources($village, $now),
-            ...$this->view->population($village),
+            ...$this->view->headline($village),
             'row' => $row,
             // Gebaut wird nur im Hauptgebäude, dort steht deshalb alles.
             ...($building === Building::Headquarters ? [

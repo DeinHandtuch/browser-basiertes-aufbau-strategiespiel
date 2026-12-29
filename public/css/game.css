@@ -565,6 +565,15 @@ tr.me > * { background: var(--me); }
 .population { color: inherit; text-decoration: none; }
 .population:hover { text-decoration: underline; }
 .population .tip { text-decoration: none; }
+.attacks { margin-right: .75rem; color: var(--error); font-weight: 700; text-decoration: none; }
+.attacks:hover { text-decoration: underline; }
+.attacks img { margin-right: .25rem; vertical-align: -.3em; }
+.attacks .tip { font-weight: 400; }
+@media (max-width: 48rem) {
+    .attacks .tip { left: 0; transform: none; }
+    .attacks .tip::before { left: 1rem; }
+}
+#truppenbewegungen { scroll-margin-top: 6rem; }
 .test-village { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
 .test-village .hint { flex: 1 1 16rem; margin: 0; }
 .farmer { margin-right: .25rem; vertical-align: -.3em; }

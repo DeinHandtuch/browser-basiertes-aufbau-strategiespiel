@@ -1,7 +1,7 @@
 @props(['movements', 'village'])
 @use(App\Support\Format)
 @if ($movements->isNotEmpty())
-    <section class="card">
+    <section class="card" id="truppenbewegungen">
         <h2>Truppenbewegungen</h2>
         @foreach ($movements as $movement)
             <div @class(['order', 'danger' => $movement['danger']])>

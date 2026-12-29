@@ -3,7 +3,7 @@
 <x-layout :title="$village->name" script>
     <div class="village-head">
         <x-village-nav :village="$village" route="village.show"><h1>{{ $village->name }}</h1></x-village-nav>
-        <p><x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
+        <p><x-attacks :count="$attacks" :village="$village" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />
