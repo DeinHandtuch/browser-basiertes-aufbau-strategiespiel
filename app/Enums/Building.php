@@ -38,4 +38,10 @@ enum Building: string
     {
         return config("game.buildings.{$this->value}.max");
     }
+
+    /** Ob hier Truppen ausgebildet werden. */
+    public function trainsUnits(): bool
+    {
+        return in_array($this->value, array_column(config('game.units'), 'building'), true);
+    }
 }

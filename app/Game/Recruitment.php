@@ -5,6 +5,7 @@ namespace App\Game;
 use App\Enums\Building;
 use App\Enums\EventType;
 use App\Enums\OrderStatus;
+use App\Enums\Resource;
 use App\Enums\Unit;
 use App\Exceptions\GameRuleException;
 use App\Models\GameEvent;
@@ -60,6 +61,47 @@ class Recruitment
             : null;
     }
 
+    /**
+     * Einheiten zur Auswahl, mit Preis, Dauer und möglicher Anzahl.
+     *
+     * @param  Collection<int, RecruitmentOrder>  $queue
+     * @return list<array{unit: Unit, cost: array<string, int>, duration: int, obstacle: string|null, max: int}>
+     */
+    public function options(Village $village, Building $building, Collection $queue, CarbonImmutable $now): array
+    {
+        $units = array_values(array_filter(Unit::cases(), fn (Unit $unit): bool => $unit->building() === $building));
+
+        return array_map(function (Unit $unit) use ($village, $building, $queue, $now): array {
+            $cost = $this->rules->cost($unit, 1);
+            $affordable = min(array_map(
+                fn (Resource $r): int => intdiv($village->stockAt($r, $now), $cost[$r->value] * Economy::MILLI),
+                Resource::cases(),
+            ));
+
+            return [
+                'unit' => $unit,
+                'cost' => $cost,
+                'duration' => $this->rules->trainingMs($unit, $village->level($building)),
+                'obstacle' => $this->obstacle($village, $unit) ?? $this->busy($building, $queue),
+                'max' => min($affordable, $this->room($village, $unit), config('game.troops.max_per_order')),
+            ];
+        }, $units);
+    }
+
+    /**
+     * Ob das Gebäude gerade keinen Auftrag mehr annimmt.
+     *
+     * @param  Collection<int, RecruitmentOrder>  $queue
+     */
+    private function busy(Building $building, Collection $queue): ?string
+    {
+        $running = $queue->filter(fn (RecruitmentOrder $o): bool => $o->unit->building() === $building);
+
+        return $running->count() >= config('game.troops.queue_size')
+            ? "{$building->label()}: Hier läuft schon eine Ausbildung ({$running->first()->unit->label()})."
+            : null;
+    }
+
     /** Freie Plätze für diese Einheit, begrenzt durch Bauernhof und Residenz. */
     public function room(Village $village, Unit $unit): int
     {
@@ -79,9 +121,10 @@ class Recruitment
             throw new GameRuleException($obstacle);
         }
 
-        $sameBuilding = $this->queue($village)->filter(fn (RecruitmentOrder $o): bool => $o->unit->building() === $unit->building());
-        if ($sameBuilding->count() >= config('game.troops.queue_size')) {
-            throw new GameRuleException("{$unit->building()->label()}: Die Warteschlange ist voll.");
+        $queue = $this->queue($village);
+        $sameBuilding = $queue->filter(fn (RecruitmentOrder $o): bool => $o->unit->building() === $unit->building());
+        if ($busy = $this->busy($unit->building(), $queue)) {
+            throw new GameRuleException($busy);
         }
         if ($amount > $this->room($village, $unit)) {
             throw new GameRuleException($unit === Unit::Governor
@@ -105,6 +148,39 @@ class Recruitment
             'status' => OrderStatus::Active,
         ]);
         GameEvent::schedule(EventType::RecruitmentFinished, $order->id, $order->finishes_at);
+
+        return $order;
+    }
+
+    /**
+     * Bricht eine Ausbildung ab. Fertige Einheiten hat settle() schon ins Dorf
+     * gestellt, für den Rest gibt es einen Teil der Kosten zurück.
+     */
+    public function cancel(Village $village, CarbonImmutable $now, int $orderId): RecruitmentOrder
+    {
+        $queue = $this->queue($village);
+        $order = $queue->firstWhere('id', $orderId) ?? throw new GameRuleException('Diese Ausbildung läuft nicht mehr.');
+
+        $percent = config('game.troops.refund_percent');
+        $village->receive(array_map(
+            fn (int $amount): int => intdiv($amount * $percent, 100),
+            $this->rules->cost($order->unit, $order->amount - $order->completed),
+        ));
+
+        $order->status = OrderStatus::Cancelled;
+        $order->save();
+        GameEvent::cancel(EventType::RecruitmentFinished, $order->id);
+
+        // Was im selben Gebäude dahinter wartet, rückt um die freie Zeit vor.
+        $saved = $order->finishes_at->getTimestampMs() - $order->starts_at->max($now)->getTimestampMs();
+        foreach ($queue as $later) {
+            if ($later->id > $order->id && $later->unit->building() === $order->unit->building()) {
+                $later->starts_at = $later->starts_at->subMilliseconds($saved);
+                $later->finishes_at = $later->finishes_at->subMilliseconds($saved);
+                $later->save();
+                GameEvent::reschedule(EventType::RecruitmentFinished, $later->id, $later->finishes_at);
+            }
+        }
 
         return $order;
     }

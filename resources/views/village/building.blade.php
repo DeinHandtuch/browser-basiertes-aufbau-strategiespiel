@@ -23,8 +23,8 @@
                     <div>
                         <strong>{{ $level > 0 ? "Stufe {$level} von {$building->maxLevel()}" : 'Nicht gebaut' }}</strong>
                         <p>{{ $building->description() }}</p>
-                        @if ($level > 0 && in_array($building, [Building::Barracks, Building::Stable, Building::Workshop, Building::Residence], true))
-                            <a class="button secondary" href="{{ route('troops.show', $village->id) }}">Truppen ausbilden</a>
+                        @if ($level > 0 && $recruitable)
+                            <a class="button secondary" href="{{ route('troops.show', $village->id) }}">Zu den Truppen</a>
                         @elseif ($level > 0 && $building === Building::Market)
                             <a class="button secondary" href="{{ route('market.show', $village->id) }}">Zum Handel</a>
                         @endif
@@ -34,6 +34,19 @@
                     <p class="notice full spaced">Ausbau auf Stufe {{ $order->target_level }} fertig in <span data-countdown="{{ $order->finishes_at->getTimestampMs() - $now->getTimestampMs() }}" data-done="gleich" data-reload>{{ Format::duration($order->finishes_at->getTimestampMs() - $now->getTimestampMs()) }}</span></p>
                 @endforeach
             </section>
+
+            @if ($training->isNotEmpty())
+                <section class="card">
+                    <h2>In Ausbildung</h2>
+                    @include('troops.training')
+                </section>
+            @endif
+            @if ($level > 0 && $recruitable)
+                <section class="card">
+                    <h2>Truppen ausbilden</h2>
+                    @include('troops.recruit', ['rows' => $recruitable])
+                </section>
+            @endif
 
             @if ($building === Building::Headquarters)
                 @include('village.construction')

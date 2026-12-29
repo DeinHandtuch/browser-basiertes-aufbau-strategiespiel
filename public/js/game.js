@@ -67,6 +67,27 @@ document.addEventListener('click', (event) => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
+// Beim Ausbilden zeigen Kosten, Bevölkerung und Dauer die Summe für die eingegebene Anzahl.
+function showCosts(input) {
+    const box = input.closest('[data-costs]');
+    if (!box) {
+        return;
+    }
+    const typed = Math.floor(Number(input.value));
+    const count = typed > 0 ? typed : 1;
+    box.querySelector('[data-count]').textContent = numbers.format(count);
+    for (const element of box.querySelectorAll('[data-each]')) {
+        element.textContent = numbers.format(Number(element.dataset.each) * count);
+    }
+    for (const element of box.querySelectorAll('[data-each-ms]')) {
+        element.textContent = formatDuration(Number(element.dataset.eachMs) * count);
+    }
+    // Rot, wenn es mehr sind, als gerade möglich ist
+    box.querySelector('.cost').classList.toggle('over', count > Number(input.max));
+}
+document.addEventListener('input', (event) => showCosts(event.target));
+document.querySelectorAll('[data-costs] .amount').forEach(showCosts);
+
 // Beim Losschicken bestimmt die langsamste gewählte Einheit die Laufzeit.
 const travelTotal = document.querySelector('[data-travel-total]');
 if (travelTotal) {

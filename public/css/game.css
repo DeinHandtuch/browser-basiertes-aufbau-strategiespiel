@@ -233,6 +233,8 @@ a.village:focus-visible { position: relative; outline-offset: 0; }
 .send tbody th { font-weight: 600; }
 .send th label { display: block; }
 .send .linkbutton { min-height: 2rem; padding: 0; font-weight: 400; }
+.upgrade .cost-count { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: .875rem; }
+.cost.over { color: var(--error); }
 .upgrade .amount-form { flex-wrap: nowrap; gap: .5rem; }
 .amount-form .amount { width: 4.5rem; }
 .amount-form .linkbutton { white-space: nowrap; }
@@ -325,6 +327,14 @@ tr.me > * { background: var(--me); }
 .plot-level { fill: #f3cf62; stroke: #7d6420; stroke-width: 2px; }
 .plot-number { font-size: 19px; }
 .plot-work { fill: var(--clay-dark); stroke: #fff; stroke-width: 2px; }
+.plot-drill { fill: #2f5d50; stroke: #fff; stroke-width: 2px; }
+.drill { animation: drill 1.2s ease-in-out infinite; }
+.drill.second { animation-delay: -.6s; }
+@keyframes drill {
+    0%, 100% { transform: translate(-3px, 0) rotate(-5deg); }
+    50% { transform: translate(7px, -5px) rotate(9deg); }
+}
+@media (prefers-reduced-motion: reduce) { .drill { animation: none; } }
 .scene .plot-time { fill: #fff; font-size: 19px; font-variant-numeric: tabular-nums; }
 .plot:hover .plot-name { fill: var(--clay-dark); text-decoration: underline; }
 .plot:hover .plot-level { fill: #fff; }

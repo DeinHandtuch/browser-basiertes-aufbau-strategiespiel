@@ -10,9 +10,11 @@ use App\Game\Construction;
 use App\Game\CurrentVillage;
 use App\Game\Economy;
 use App\Game\Events\EventProcessor;
+use App\Game\Recruitment;
 use App\Game\VillageAction;
 use App\Game\VillageView;
 use App\Models\BuildOrder;
+use App\Models\RecruitmentOrder;
 use App\Models\Village;
 use App\Support\Daylight;
 use App\Support\Rules;
@@ -31,6 +33,7 @@ class VillageController extends Controller
         private readonly EventProcessor $events,
         private readonly VillageView $view,
         private readonly CurrentVillage $current,
+        private readonly Recruitment $recruitment,
     ) {}
 
     public function index(Request $request): View
@@ -83,6 +86,8 @@ class VillageController extends Controller
             ...$this->view->population($village),
             'movements' => $this->view->movements($village, $now),
             'troops' => $this->view->troops($village, $now),
+            // Je Gebäude die Ausbildung, die gerade an der Reihe ist
+            'training' => $this->recruitment->queue($village)->reverse()->keyBy(fn (RecruitmentOrder $order): string => $order->unit->building()->value),
             'protectedUntil' => $request->user()->protectedUntil(),
             'queue' => $queue,
             'queueSize' => $this->queue->slots($village),
@@ -98,6 +103,7 @@ class VillageController extends Controller
         $queue = $village->buildQueue();
         $free = $this->queue->freePopulation($village, $queue);
         $row = $this->row($village, $building, $queue, $free, $now);
+        $training = $this->recruitment->queue($village);
 
         return view('village.building', [
             'village' => $village,
@@ -117,6 +123,8 @@ class VillageController extends Controller
                 ),
                 'complete' => array_filter(Building::cases(), fn (Building $b): bool => $village->level($b) >= $b->maxLevel()),
             ] : []),
+            'recruitable' => $building->trainsUnits() ? $this->recruitment->options($village, $building, $training, $now) : [],
+            'training' => $training->filter(fn (RecruitmentOrder $order): bool => $order->unit->building() === $building),
             'orders' => $queue->where('building', $building),
             'effects' => $info->effects($building, $row['level'], $row['next']),
             'requirements' => $info->requirements($building, $village->levels()),

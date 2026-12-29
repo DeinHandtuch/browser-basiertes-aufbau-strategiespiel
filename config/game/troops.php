@@ -8,8 +8,14 @@ return [
     // Jede Stufe über der nötigen multipliziert die Ausbildungszeit hiermit
     'training_factor' => 0.95,
 
-    // So viele Aufträge dürfen je Ausbildungsgebäude gleichzeitig laufen
-    'queue_size' => 5,
+    // So viele Aufträge nimmt ein Ausbildungsgebäude an. Mit 1 bildet es immer
+    // nur eine Einheit aus, mit mehr warten weitere Aufträge dahinter.
+    'queue_size' => 1,
+
+    // Anteil der Kosten, den ein Abbruch für noch nicht fertige Truppen
+    // erstattet, in Prozent. Unter 100, damit niemand Rohstoffe vor
+    // Plünderern in der Kaserne versteckt.
+    'refund_percent' => 80,
 
     // Höchstmenge je Auftrag
     'max_per_order' => 10000,

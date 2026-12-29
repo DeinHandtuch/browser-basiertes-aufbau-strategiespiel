@@ -121,6 +121,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/gebaeude/{building}', [VillageController::class, 'building'])->name('village.building');
             Route::get('/truppen', [TroopController::class, 'show'])->name('troops.show');
             Route::post('/rekrutieren', [TroopController::class, 'recruit'])->name('troops.recruit');
+            Route::post('/ausbildung/{order}/abbrechen', [TroopController::class, 'cancel'])->whereNumber('order')->name('troops.cancel');
             Route::post('/entlassen', [TroopController::class, 'disband'])->name('troops.disband');
             Route::get('/senden/{target}', [MovementController::class, 'create'])->name('movements.create');
             Route::post('/senden/{target}', [MovementController::class, 'store'])->name('movements.store');

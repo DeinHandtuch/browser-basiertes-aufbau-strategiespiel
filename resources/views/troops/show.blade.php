@@ -1,4 +1,3 @@
-@use(App\Enums\Resource)
 @use(App\Support\Format)
 <x-layout title="Truppen" script>
     <div class="village-head centered">
@@ -12,17 +11,10 @@
     <div class="stack">
         <x-movements :movements="$movements" :village="$village" />
 
-        @if ($queue->isNotEmpty())
+        @if ($training->isNotEmpty())
             <section class="card">
                 <h2>In Ausbildung</h2>
-                @foreach ($queue as $order)
-                    <div class="order">
-                        <div>
-                            <strong>{{ $order->unit->label() }}: {{ Format::number($order->completedAt($now)) }} von {{ Format::number($order->amount) }} fertig</strong>
-                            <p>Alle fertig in <span data-countdown="{{ $order->finishes_at->getTimestampMs() - $now->getTimestampMs() }}" data-done="gleich" data-reload>{{ Format::duration($order->finishes_at->getTimestampMs() - $now->getTimestampMs()) }}</span></p>
-                        </div>
-                    </div>
-                @endforeach
+                @include('troops.training')
             </section>
         @endif
 
@@ -50,45 +42,12 @@
             @endforeach
         </section>
 
-        <section class="card">
-            <h2>Rekrutieren</h2>
-            @error('amount') <p class="error">{{ $message }}</p> @enderror
-            <ul class="buildings">
-                @foreach ($recruitable as $row)
-                    <li class="recruit">
-                        <svg class="portrait unit-art" viewBox="-38 -72 76 82" aria-hidden="true">@include('village.troop-art', ['unit' => $row['unit']])</svg>
-                        <div>
-                        <div class="building-head">
-                            <strong>{{ $row['unit']->label() }}</strong>
-                            <span class="level none">{{ $row['unit']->building()->label() }}</span>
-                        </div>
-                        <p>Angriff {{ $row['unit']->stat('attack') }} · Verteidigung {{ $row['unit']->stat('defense') }} · Tragkraft {{ $row['unit']->stat('carry') }} · Bevölkerung {{ $row['unit']->population() }}</p>
-                        <div class="upgrade">
-                            <ul class="cost" aria-label="Kosten je Einheit">
-                                @foreach (Resource::cases() as $resource)
-                                    <li><img src="/img/{{ $resource->value }}.svg" alt="{{ $resource->label() }}" width="18" height="18">{{ Format::number($row['cost'][$resource->value]) }}</li>
-                                @endforeach
-                                <li><img src="/img/time.svg" alt="Ausbildungszeit" width="18" height="18">{{ Format::duration($row['duration']) }}</li>
-                            </ul>
-                            @if ($row['obstacle'])
-                                <p class="obstacle">{{ $row['obstacle'] }}</p>
-                            @elseif ($row['max'] < 1)
-                                <p class="obstacle">Zu wenig Rohstoffe oder Platz.</p>
-                            @else
-                                <form class="amount-form" method="post" action="{{ route('troops.recruit', $village->id) }}">
-                                    @csrf
-                                    <input type="hidden" name="unit" value="{{ $row['unit']->value }}">
-                                    <input class="amount" name="amount" type="number" inputmode="numeric" min="1" max="{{ $row['max'] }}" required aria-label="Anzahl {{ $row['unit']->label() }}">
-                                    <button class="linkbutton" type="button" data-fill="{{ $row['max'] }}">max. {{ Format::number($row['max']) }}</button>
-                                    <button class="button" type="submit">Ausbilden</button>
-                                </form>
-                            @endif
-                        </div>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+        @foreach ($recruitable as $group)
+            <section class="card">
+                <h2><a href="{{ route('village.building', [$village->id, $group['building']]) }}">{{ $group['building']->label() }}</a></h2>
+                @include('troops.recruit', ['rows' => $group['rows']])
+            </section>
+        @endforeach
 
         @if ($stationed['own'])
             <section class="card send disband" id="entlassen">

@@ -52,9 +52,11 @@
                 $level = $row['level'];
                 $order = $queue->first(fn ($order): bool => $order->building === $building);
                 $left = $order ? $order->finishes_at->getTimestampMs() - $now->getTimestampMs() : 0;
+                $drill = $training->get($building->value);
+                $drillLeft = $drill ? $drill->finishes_at->getTimestampMs() - $now->getTimestampMs() : 0;
                 $stage = max(1, (int) ceil(3 * $level / $building->maxLevel()));
             @endphp
-            <a href="{{ route('village.building', [$village->id, $building]) }}" @class(['plot', 'empty' => $level === 0]) aria-label="{{ $building->label() }}, {{ $level > 0 ? "Stufe {$level}" : 'nicht gebaut' }}{{ $order ? ', wird ausgebaut' : '' }}">
+            <a href="{{ route('village.building', [$village->id, $building]) }}" @class(['plot', 'empty' => $level === 0]) aria-label="{{ $building->label() }}, {{ $level > 0 ? "Stufe {$level}" : 'nicht gebaut' }}{{ $order ? ', wird ausgebaut' : '' }}{{ $drill ? ", bildet {$drill->unit->label()} aus" : '' }}">
                 @if ($building === Building::Wall)
                     <g class="art">
                     @if ($level > 0)
@@ -80,9 +82,18 @@
                         <path class="art" d="M0-38l56 26L0 14l-56-26z" fill="#dcc99a" stroke="#8b7a55" stroke-width="3" stroke-dasharray="8 6"/>
                         <path d="M0-23v22M-15-12h30" stroke="#8b7a55" stroke-width="5" stroke-linecap="round"/>
                     @endif
+                    @if ($drill)
+                        {{-- Zwei übende Figuren vor dem Gebäude, darüber die Restzeit --}}
+                        @foreach (in_array($drill->unit, [Unit::Ram, Unit::Governor], true) ? [0] : [-19, 19] as $side)
+                            <g class="art" transform="translate({{ $side - 6 }} 13) scale({{ $side > 0 ? -.56 : .56 }} .56)"><g @class(['drill', 'second' => $side > 0])>@include('village.troop-art', ['unit' => $drill->unit])</g></g>
+                        @endforeach
+                        <rect class="plot-drill" x="-74" y="-62" width="106" height="28" rx="14"/>
+                        <text class="plot-time" x="-21" y="-41" data-countdown="{{ $drillLeft }}" data-done="gleich" data-reload>{{ Format::duration($drillLeft) }}</text>
+                    @endif
                     @if ($order)
-                        <rect class="plot-work" x="-56" y="-30" width="112" height="28" rx="14"/>
-                        <text class="plot-time" y="-9" data-countdown="{{ $left }}" data-done="gleich">{{ Format::duration($left) }}</text>
+                        {{-- Rückt nach oben, wenn darunter ausgebildet wird --}}
+                        <rect class="plot-work" x="-56" y="{{ $drill ? -98 : -30 }}" width="112" height="28" rx="14"/>
+                        <text class="plot-time" y="{{ $drill ? -77 : -9 }}" data-countdown="{{ $left }}" data-done="gleich">{{ Format::duration($left) }}</text>
                     @endif
                     <text class="plot-name" y="32">{{ $building->label() }}</text>
                 </g>

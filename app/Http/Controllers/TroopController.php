@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Resource;
+use App\Enums\Building;
 use App\Enums\Unit;
 use App\Exceptions\GameRuleException;
 use App\Game\CurrentVillage;
-use App\Game\Economy;
 use App\Game\Events\EventProcessor;
 use App\Game\Garrison;
 use App\Game\Recruitment;
-use App\Game\TroopRules;
 use App\Game\VillageAction;
 use App\Game\VillageView;
 use App\Models\RecruitmentOrder;
@@ -28,7 +26,6 @@ class TroopController extends Controller
     public function __construct(
         private readonly Recruitment $recruitment,
         private readonly Garrison $garrison,
-        private readonly TroopRules $rules,
         private readonly EventProcessor $events,
         private readonly VillageView $view,
         private readonly CurrentVillage $current,
@@ -54,8 +51,11 @@ class TroopController extends Controller
             'now' => $now,
             ...$this->view->resources($village, $now),
             'movements' => $this->view->movements($village, $now),
-            'queue' => $queue,
-            'recruitable' => array_map(fn (Unit $unit): array => $this->recruitRow($village, $unit, $now), Unit::cases()),
+            'training' => $queue,
+            'recruitable' => array_map(
+                fn (Building $building): array => ['building' => $building, 'rows' => $this->recruitment->options($village, $building, $queue, $now)],
+                array_filter(Building::cases(), fn (Building $building): bool => $building->trainsUnits()),
+            ),
             'stationed' => $this->stationed($village, $queue->all(), $now),
             ...$this->view->population($village),
         ]);
@@ -75,7 +75,18 @@ class TroopController extends Controller
             fn (Village $village, CarbonImmutable $now) => $this->recruitment->enqueue($village, $now, $unit, (int) $data['amount']),
         );
 
-        return redirect()->route('troops.show', $village)->with('status', "In Ausbildung: {$order->amount} {$unit->label()}.");
+        return back(fallback: route('troops.show', $village))->with('status', 'In Ausbildung: '.Format::number($order->amount)." {$unit->label()}.");
+    }
+
+    public function cancel(Request $request, int $village, int $order, VillageAction $action): RedirectResponse
+    {
+        $cancelled = $action->run(
+            $request->user(),
+            $village,
+            fn (Village $village, CarbonImmutable $now) => $this->recruitment->cancel($village, $now, $order),
+        );
+
+        return back(fallback: route('troops.show', $village))->with('status', "Ausbildung abgebrochen: {$cancelled->unit->label()}.");
     }
 
     /** Löst eigene Truppen auf, die gerade daheim stehen. */
@@ -94,24 +105,6 @@ class TroopController extends Controller
         $action->run($request->user(), $village, fn (Village $village) => $this->garrison->remove($village->id, $village->id, $amounts));
 
         return redirect()->route('troops.show', $village)->with('status', 'Entlassen: '.Format::number(array_sum($amounts)).' Truppen.');
-    }
-
-    /** @return array<string, mixed> */
-    private function recruitRow(Village $village, Unit $unit, CarbonImmutable $now): array
-    {
-        $cost = $this->rules->cost($unit, 1);
-        $affordable = min(array_map(
-            fn (Resource $r): int => intdiv($village->stockAt($r, $now), $cost[$r->value] * Economy::MILLI),
-            Resource::cases(),
-        ));
-
-        return [
-            'unit' => $unit,
-            'cost' => $cost,
-            'duration' => $this->rules->trainingMs($unit, $village->level($unit->building())),
-            'obstacle' => $this->recruitment->obstacle($village, $unit),
-            'max' => min($affordable, $this->recruitment->room($village, $unit), config('game.troops.max_per_order')),
-        ];
     }
 
     /**
