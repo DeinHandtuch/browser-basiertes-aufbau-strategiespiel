@@ -86,8 +86,7 @@ class VillageController extends Controller
             ...$this->view->population($village),
             'movements' => $this->view->movements($village, $now),
             'troops' => $this->view->troops($village, $now),
-            // Je Gebäude die Ausbildung, die gerade an der Reihe ist
-            'training' => $this->recruitment->queue($village)->reverse()->keyBy(fn (RecruitmentOrder $order): string => $order->unit->building()->value),
+            'training' => $this->recruitment->queue($village),
             'protectedUntil' => $request->user()->protectedUntil(),
             'queue' => $queue,
             'queueSize' => $this->queue->slots($village),

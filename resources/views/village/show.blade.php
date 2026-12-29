@@ -31,6 +31,13 @@
                 @endforelse
                 <a class="button spaced" href="{{ route('village.building', [$village->id, Building::Headquarters]) }}">Im Hauptgebäude bauen</a>
             </section>
+
+            @if ($training->isNotEmpty())
+                <section class="card">
+                    <h2>In Ausbildung</h2>
+                    @include('troops.training')
+                </section>
+            @endif
         </div>
 
         <section class="card">

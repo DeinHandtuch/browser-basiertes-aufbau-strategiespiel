@@ -10,6 +10,7 @@ use App\Enums\Unit;
 use App\Game\Events\EventProcessor;
 use App\Game\Garrison;
 use App\Game\Movements;
+use App\Models\BuildOrder;
 use App\Models\Movement;
 use App\Models\RecruitmentOrder;
 use App\Models\User;
@@ -208,6 +209,31 @@ class TroopsTest extends TestCase
         $this->from($url)->post("/spiel/dorf/{$this->home->id}/rekrutieren", ['unit' => 'spearman', 'amount' => 2])->assertRedirect($url);
         $this->get($url)->assertSee('0 von 2 fertig')->assertSee('Hier läuft schon eine Ausbildung');
         $this->get('/spiel')->assertSee('class="drill', false)->assertSee('Kaserne, Stufe 3, bildet Speerträger aus');
+    }
+
+    public function test_village_shows_the_time_of_every_construction_and_training(): void
+    {
+        $this->home = $this->village(1, 1, ['headquarters' => 15, 'barracks' => 3, 'stable' => 3, 'workshop' => 1, 'storage' => 20, 'farm' => 20], $this->home->user);
+        $this->home->forceFill(['wood' => 50_000_000, 'clay' => 50_000_000, 'iron' => 50_000_000])->save();
+        $times = fn (string $class): int => substr_count($this->get("/spiel/dorf/{$this->home->id}")->assertOk()->getContent(), "class=\"{$class}\"");
+        $build = fn (string $building, int $level) => $this->post("/spiel/dorf/{$this->home->id}/bauen", ['building' => $building, 'level' => $level])->assertSessionHasNoErrors();
+        $this->assertSame([0, 0], [$times('plot-work'), $times('plot-drill')]);
+
+        // Dreimal dasselbe Gebäude: drei Zeiten
+        foreach ([2, 3, 4] as $level) {
+            $build('woodcutter', $level);
+        }
+        $this->assertSame(3, $times('plot-work'));
+
+        BuildOrder::query()->delete();
+        foreach (['clay_pit', 'iron_mine', 'barracks'] as $building) {
+            $build($building, $this->home->level(Building::from($building)) + 1);
+        }
+        foreach (['axeman', 'rider', 'ram'] as $unit) {
+            $this->recruit($unit, 2)->assertSessionHasNoErrors();
+        }
+        $this->assertSame([3, 3], [$times('plot-work'), $times('plot-drill')]);
+        $this->get("/spiel/dorf/{$this->home->id}")->assertSee('Axtkämpfer: 0 von 2 fertig')->assertSee('Rammbock: 0 von 2 fertig');
     }
 
     public function test_cancelled_training_keeps_ready_units_and_refunds_the_rest(): void
