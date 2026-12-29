@@ -18,6 +18,7 @@
     <div class="scene-head">
         <h2>Dorfansicht</h2>
         <strong>{{ Format::number($village->points) }} Punkte</strong>
+        <a class="has-tip" href="{{ route('map', ['x' => $village->x, 'y' => $village->y]) }}" aria-label="Koordinaten {{ $village->x }}|{{ $village->y }}, auf der Karte zeigen"><img src="/img/compass.svg" alt="" width="22" height="22">{{ $village->x }}|{{ $village->y }}<span class="tip" aria-hidden="true">Koordinaten</span></a>
     </div>
     {{-- Beim Wechsel zwischen Tag und Nacht lädt sich die Seite neu. --}}
     <svg @class(['scene', 'night' => $daylight->isNight]) @if ($daylight->changesAt) data-reload-after="{{ (int) $now->diffInMilliseconds($daylight->changesAt) }}" @endif viewBox="0 0 640 772" role="group" aria-label="Gebäude in deinem Dorf">

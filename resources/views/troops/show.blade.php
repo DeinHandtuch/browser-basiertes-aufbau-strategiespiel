@@ -4,7 +4,7 @@
     <div class="village-head">
         <h1>Truppen</h1>
         <x-village-nav :village="$village" route="troops.show"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
-        <p><img class="farmer" src="/img/farmer.svg" alt="" width="22" height="22">Bevölkerung {{ Format::number($population) }} von {{ Format::number($populationCapacity) }}</p>
+        <p><x-population :used="$population" :capacity="$populationCapacity" /></p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />

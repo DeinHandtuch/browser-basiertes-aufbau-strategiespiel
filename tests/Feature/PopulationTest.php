@@ -36,8 +36,8 @@ class PopulationTest extends TestCase
     public function test_a_finished_village_uses_10000_and_leaves_14000_for_troops(): void
     {
         $village = $this->village($this->full());
-        $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('Bevölkerung 10.000 von 24.000');
-        $this->get("/spiel/dorf/{$village->id}/truppen")->assertOk()->assertSee('Bevölkerung 10.000 von 24.000');
+        $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('10.000 / 24.000');
+        $this->get("/spiel/dorf/{$village->id}/truppen")->assertOk()->assertSee('10.000 / 24.000');
 
         $recruit = fn (int $amount) => $this->from('/spiel')->post("/spiel/dorf/{$village->id}/rekrutieren", ['unit' => 'spearman', 'amount' => $amount]);
         config(['game.units.spearman.cost' => ['wood' => 1, 'clay' => 1, 'iron' => 1], 'game.troops.max_per_order' => 50_000]);
@@ -64,7 +64,7 @@ class PopulationTest extends TestCase
         $this->from('/spiel')->post("/spiel/dorf/{$village->id}/rekrutieren", ['unit' => 'spearman', 'amount' => 1])->assertSessionHasErrors('game');
         $capacity = app(TroopRules::class)->populationCapacity(5);
         $this->assertSame($capacity, app(Garrison::class)->populationUsed($village->fresh()));
-        $this->get('/spiel/doerfer')->assertSee("Bevölkerung {$capacity} von {$capacity}");
+        $this->get('/spiel/doerfer')->assertSee("{$capacity} / {$capacity}");
 
         // Abbrechen gibt die Bevölkerung wieder frei.
         $this->post("/spiel/dorf/{$village->id}/bauauftrag/".BuildOrder::sole()->id.'/abbrechen')->assertSessionHasNoErrors();
@@ -77,7 +77,7 @@ class PopulationTest extends TestCase
         $village = $this->village(['farm' => 1, 'storage' => 10]);
         app(Garrison::class)->add($village->id, $village->id, ['spearman' => 5000]);
 
-        $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('Bevölkerung 5.012 von 240');
+        $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('5.012 / 240');
         $this->get("/spiel/dorf/{$village->id}/truppen")->assertOk();
         foreach (['farm' => 2, 'storage' => 11] as $building => $level) {
             $this->post("/spiel/dorf/{$village->id}/bauen", ['building' => $building, 'level' => $level])->assertSessionHasNoErrors();

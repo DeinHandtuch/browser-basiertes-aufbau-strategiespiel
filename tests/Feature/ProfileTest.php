@@ -152,7 +152,7 @@ class ProfileTest extends TestCase
     {
         $first = $this->user->villages()->sole();
         $first->forceFill(['name' => 'Bdorf', 'points' => 1200])->save();
-        $this->get('/spiel')->assertOk()->assertSee('Bevölkerung 12 von 240')->assertSee('<strong>1.200 Punkte</strong>', false)->assertDontSee('1.200 Punkte ·')->assertSee('<small>1.200<', false)->assertDontSee('Nächstes Dorf')->assertSee('Alle Dörfer (1)');
+        $this->get('/spiel')->assertOk()->assertSee('12 / 240')->assertSee('/img/compass.svg', false)->assertSee('<strong>1.200 Punkte</strong>', false)->assertDontSee('1.200 Punkte ·')->assertSee('<small>1.200<', false)->assertDontSee('Nächstes Dorf')->assertSee('Alle Dörfer (1)');
 
         $a = Village::factory()->withBuildings(['farm' => 30])->create(['user_id' => $this->user->id, 'name' => 'Adorf']);
         $c = Village::factory()->withBuildings()->create(['user_id' => $this->user->id, 'name' => 'Cdorf']);
@@ -160,15 +160,15 @@ class ProfileTest extends TestCase
         app(Garrison::class)->add($a->id, $a->id, ['rider' => 10]);
         app(Garrison::class)->add($c->id, $a->id, ['spearman' => 5]);
 
-        $this->get("/spiel/dorf/{$a->id}")->assertSee('Bevölkerung 57 von 24.000')
+        $this->get("/spiel/dorf/{$a->id}")->assertSee('57 / 24.000')
             ->assertSee('Voriges Dorf: Cdorf')->assertSee('Nächstes Dorf: Bdorf');
         // Die Pfeile bleiben auf derselben Seite.
         $this->get("/spiel/dorf/{$c->id}/truppen")->assertSee("/spiel/dorf/{$a->id}/truppen\" title=\"Adorf\"", false);
         $this->get("/spiel/dorf/{$c->id}/markt")->assertSee("/spiel/dorf/{$first->id}/markt\" title=\"Bdorf\"", false);
         $this->get("/spiel/dorf/{$c->id}/gebaeude/farm")->assertSee("/spiel/dorf/{$a->id}/gebaeude/farm\" title=\"Adorf\"", false);
 
-        $this->get('/spiel/doerfer')->assertOk()->assertSeeInOrder(['Adorf', 'Bdorf', 'Cdorf'])->assertSee('57 von 24.000')
-            ->assertSee('Bevölkerung 12 von 240')->assertDontSee('Fremddorf');
+        $this->get('/spiel/doerfer')->assertOk()->assertSeeInOrder(['Adorf', 'Bdorf', 'Cdorf'])->assertSee('57 / 24.000')
+            ->assertSee('12 / 240')->assertDontSee('Fremddorf');
     }
 
     public function test_overview_needs_the_same_queries_for_many_villages(): void

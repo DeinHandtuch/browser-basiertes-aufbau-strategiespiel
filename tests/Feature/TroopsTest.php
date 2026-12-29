@@ -104,7 +104,7 @@ class TroopsTest extends TestCase
         $this->assertSame(['spearman' => 40], $this->at($this->home));
         $this->assertSame(['spearman' => 50], $this->at($this->home, $friend));
         $this->assertSame($wood, $this->home->fresh()->wood);
-        $this->get('/spiel/truppen')->assertSee('Bevölkerung 40 von 240');
+        $this->get('/spiel/truppen')->assertSee('40 / 240');
 
         $this->actingAs($friend->user)->post($url, ['units' => ['spearman' => 1], 'confirm' => 1])->assertNotFound();
     }
@@ -164,7 +164,7 @@ class TroopsTest extends TestCase
         $this->recruit('spearman', 20);
 
         // 50 daheim + 60 auswärts + 50 unterwegs + 20 in Ausbildung = 180 von 240
-        $this->get('/spiel/truppen')->assertSee('Bevölkerung 180 von 240');
+        $this->get('/spiel/truppen')->assertSee('180 / 240');
         $this->assertRefused($this->recruit('spearman', 61), 'Dein Bauernhof kann so viele Truppen nicht ernähren.');
         $this->recruit('spearman', 60)->assertSessionHasNoErrors();
     }
