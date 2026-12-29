@@ -19,7 +19,7 @@
                 @if ($row['attacks'])
                     <p class="notice full bad">{{ $row['attacks'] === 1 ? 'Ein Angriff ist' : "{$row['attacks']} Angriffe sind" }} auf dem Weg hierher.</p>
                 @endif
-                <p>{{ Format::number($village->points) }} Punkte · <x-attacks :count="$row['attacks']" :village="$village" /> <x-population :used="$row['population']" :capacity="$row['populationCapacity']" :village="$village" /></p>
+                <p>{{ Format::number($village->points) }} Punkte · <x-attacks :count="$row['attacks']" :village="$village->id" /> <x-population :used="$row['population']" :capacity="$row['populationCapacity']" :village="$village" /></p>
                 <ul class="cost" aria-label="Rohstoffe">
                     @foreach ($row['resources'] as $resource)
                         <li @class(['is-full' => $resource['msUntilFull'] === 0])><img src="/img/{{ $resource['key'] }}.svg" alt="{{ $resource['label'] }}" width="18" height="18">{{ Format::number(intdiv($resource['milli'], 1000)) }}</li>

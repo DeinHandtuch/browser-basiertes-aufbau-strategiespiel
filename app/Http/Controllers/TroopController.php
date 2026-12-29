@@ -50,7 +50,6 @@ class TroopController extends Controller
             'village' => $village,
             'now' => $now,
             ...$this->view->resources($village, $now),
-            'movements' => $this->view->movements($village, $now),
             'training' => $queue,
             'recruitable' => array_map(
                 fn (Building $building): array => ['building' => $building, 'rows' => $this->recruitment->options($village, $building, $queue, $now)],

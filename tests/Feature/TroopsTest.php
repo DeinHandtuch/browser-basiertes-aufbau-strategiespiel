@@ -483,14 +483,25 @@ class TroopsTest extends TestCase
         $this->send($target, 'attack', ['axeman' => 5])->assertSessionHasNoErrors();
         $this->get("/spiel/dorf/{$this->home->id}")->assertOk()->assertDontSee('sword.svg');
 
+        $this->travel(1)->minutes();
+        $this->send($second, 'attack', ['axeman' => 5])->assertSessionHasNoErrors();
+
+        // Überall steht die Summe aller Dörfer, der Klick führt zum nächsten Angriff.
         $this->actingAs($target->user);
-        foreach ($pages as $page) {
+        foreach ([...array_slice($pages, 0, 4), "/spiel/dorf/{$second->id}"] as $page) {
             $html = $this->get($page)->assertOk()->assertSee("/spiel/dorf/{$target->id}#truppenbewegungen", false)->getContent();
-            $this->assertMatchesRegularExpression($sword(2), $html, $page);
+            $this->assertMatchesRegularExpression($sword(3), $html, $page);
             $this->assertSame(1, substr_count($html, 'sword.svg'), $page);
         }
+        // Bei allen Dörfern zählt jedes für sich.
+        $html = $this->get('/spiel/doerfer')->assertSee("/spiel/dorf/{$second->id}#truppenbewegungen", false)->getContent();
+        $this->assertMatchesRegularExpression($sword(2), $html);
+        $this->assertMatchesRegularExpression($sword(1), $html);
+        $this->assertSame(2, substr_count($html, 'sword.svg'));
+
+        // Die Bewegungen stehen im Dorf, nicht bei den Truppen.
         $this->get($pages[0])->assertSee('id="truppenbewegungen"', false);
-        $this->get("/spiel/dorf/{$second->id}")->assertOk()->assertDontSee('sword.svg');
+        $this->get($pages[2])->assertDontSee('id="truppenbewegungen"', false)->assertDontSee('Feindlicher Angriff');
     }
 
     public function test_send_page_shows_travel_times(): void

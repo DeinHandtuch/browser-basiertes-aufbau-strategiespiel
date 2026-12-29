@@ -26,16 +26,20 @@ class VillageView
     ) {}
 
     /**
-     * Was oben neben dem Dorfnamen steht.
+     * Was oben neben dem Dorfnamen steht. Die Angriffe zählen für alle Dörfer des
+     * Spielers in dieser Welt, damit ihm keiner entgeht.
      *
-     * @return array{population: int, populationCapacity: int, attacks: int}
+     * @return array{population: int, populationCapacity: int, attacks: int, attackedVillage: int|null}
      */
     public function headline(Village $village): array
     {
+        $attacks = $this->attacksOn(Village::where('user_id', $village->user_id)->where('world_id', $village->world_id)->pluck('id')->all());
+
         return [
             'population' => $this->garrison->populationUsed($village),
             'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
-            'attacks' => $this->attacksOn([$village->id])[$village->id] ?? 0,
+            'attacks' => array_sum($attacks),
+            'attackedVillage' => array_key_first($attacks),
         ];
     }
 
@@ -43,13 +47,13 @@ class VillageView
      * Angriffe auf dem Weg zu diesen Dörfern. Spionage bleibt unbemerkt und zählt nicht.
      *
      * @param  list<int>  $ids
-     * @return array<int, int> Anzahl je Dorf, Dörfer ohne Angriff fehlen
+     * @return array<int, int> Anzahl je Dorf, zuerst das Dorf, das als nächstes getroffen wird; Dörfer ohne Angriff fehlen
      */
     private function attacksOn(array $ids): array
     {
         return Movement::whereIn('target_village_id', $ids)->where('status', OrderStatus::Active)->where('type', MovementType::Attack)
-            ->groupBy('target_village_id')->selectRaw('target_village_id, count(*) as total')->pluck('total', 'target_village_id')
-            ->map(fn ($total): int => (int) $total)->all();
+            ->groupBy('target_village_id')->selectRaw('target_village_id, count(*) as total')->orderByRaw('min(arrives_at), target_village_id')
+            ->pluck('total', 'target_village_id')->map(fn ($total): int => (int) $total)->all();
     }
 
     /**

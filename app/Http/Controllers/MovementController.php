@@ -86,7 +86,7 @@ class MovementController extends Controller
             [$target],
         );
 
-        return redirect()->route('troops.show', $village)->with('status', "{$sent->label()} unterwegs nach {$name}.");
+        return redirect()->to(route('village.show', $village).'#truppenbewegungen')->with('status', "{$sent->label()} unterwegs nach {$name}.");
     }
 
     public function recall(Request $request, int $village, int $movement): RedirectResponse
@@ -100,7 +100,7 @@ class MovementController extends Controller
             $target === null ? [] : [$target],
         );
 
-        return redirect()->route('troops.show', $village)->with('status', 'Die Truppen kehren um.');
+        return redirect()->to(route('village.show', $village).'#truppenbewegungen')->with('status', 'Die Truppen kehren um.');
     }
 
     /** Heimschicken darf sowohl der Besitzer der Truppen als auch der Gastgeber. */
