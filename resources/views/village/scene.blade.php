@@ -54,11 +54,10 @@
                 $drilling = $drills->get($building->value, collect());
                 $drill = $drilling->first();
                 $orders = $queue->where('building', $building);
-                // Restzeiten von unten nach oben: erst Ausbildung, dann Ausbau, soweit das Bild reicht
+                // Je eine Zeit für Ausbildung und Ausbau, bis alle Aufträge zusammen fertig sind.
+                // Sie laufen nacheinander, deshalb ist das die Zeit des letzten.
                 $lowest = $drill ? -50 : -30;
-                $times = $drilling->map(fn ($order): array => ['plot-drill', $order])
-                    ->concat($orders->map(fn ($order): array => ['plot-work', $order]))
-                    ->take(intdiv($y + $lowest, 27) + 1);
+                $times = collect(['plot-drill' => $drilling->last(), 'plot-work' => $orders->last()])->filter();
                 $stage = max(1, (int) ceil(3 * $level / $building->maxLevel()));
             @endphp
             <a href="{{ route('village.building', [$village->id, $building]) }}" @class(['plot', 'empty' => $level === 0]) aria-label="{{ $building->label() }}, {{ $level > 0 ? "Stufe {$level}" : 'nicht gebaut' }}{{ $orders->isNotEmpty() ? ', wird ausgebaut' : '' }}{{ $drill ? ", bildet {$drill->unit->label()} aus" : '' }}">
@@ -93,7 +92,7 @@
                             <g class="art" transform="translate({{ $side - 6 }} 13) scale({{ $side > 0 ? -.56 : .56 }} .56)"><g @class(['drill', 'second' => $side > 0])>@include('village.troop-art', ['unit' => $drill->unit])</g></g>
                         @endforeach
                     @endif
-                    @foreach ($times as [$kind, $order])
+                    @foreach ($times as $kind => $order)
                         @php
                             $top = $lowest - 27 * $loop->index;
                             // Neben der Stufe nach links rücken

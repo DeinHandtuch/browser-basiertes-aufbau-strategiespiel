@@ -15,6 +15,7 @@ use App\Models\Movement;
 use App\Models\RecruitmentOrder;
 use App\Models\User;
 use App\Models\Village;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
@@ -194,9 +195,9 @@ class TroopsTest extends TestCase
         $this->assertRefused($this->recruit('scout', 1), 'Stall: Hier laufen schon 2 Aufträge, mehr geht gerade nicht.');
         $this->recruit('ram', 1)->assertSessionHasNoErrors();
 
-        // Die Dorfansicht zeigt jeden Auftrag mit seiner Zeit.
+        // Die Dorfansicht zeigt je Gebäude eine Zeit für alle Aufträge zusammen.
         $page = $this->get("/spiel/dorf/{$this->home->id}")->assertOk()->assertSee('wartet, fertig in');
-        $this->assertSame(5, substr_count($page->getContent(), 'class="plot-drill"'));
+        $this->assertSame(3, substr_count($page->getContent(), 'class="plot-drill"'));
 
         // Danach ist die Kaserne wieder frei.
         $this->advanceTo('2026-05-01 13:00:00');
@@ -222,11 +223,14 @@ class TroopsTest extends TestCase
         $build = fn (string $building, int $level) => $this->post("/spiel/dorf/{$this->home->id}/bauen", ['building' => $building, 'level' => $level])->assertSessionHasNoErrors();
         $this->assertSame([0, 0], [$times('plot-work'), $times('plot-drill')]);
 
-        // Dreimal dasselbe Gebäude: drei Zeiten
+        // Dreimal dasselbe Gebäude: eine Zeit, bis alle drei fertig sind
         foreach ([2, 3, 4] as $level) {
             $build('woodcutter', $level);
         }
-        $this->assertSame(3, $times('plot-work'));
+        $this->assertSame(1, $times('plot-work'));
+        $total = BuildOrder::max('finishes_at');
+        $left = CarbonImmutable::parse($total)->getTimestampMs() - now()->getTimestampMs();
+        $this->get("/spiel/dorf/{$this->home->id}")->assertSee("class=\"plot-time\" x=\"0\" y=\"-11\" data-countdown=\"{$left}\"", false);
 
         BuildOrder::query()->delete();
         foreach (['clay_pit', 'iron_mine', 'barracks'] as $building) {
