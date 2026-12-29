@@ -1,10 +1,13 @@
 @use(App\Enums\Resource)
 @use(App\Support\Format)
 <x-layout title="Markt" script>
-    <div class="village-head">
+    <div class="village-head centered">
         <h1>Markt</h1>
         <x-village-nav :village="$village" route="market.show"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
-        <p>Händler: <strong>{{ $free }} von {{ $total }}</strong> frei</p>
+        <div>
+            <p><x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
+            <p>Händler: <strong>{{ $free }} von {{ $total }}</strong> frei</p>
+        </div>
     </div>
     <x-resource-bar :resources="$resources" :capacity="$capacity" />
 

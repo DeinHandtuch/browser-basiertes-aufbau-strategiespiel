@@ -51,6 +51,7 @@ class MarketController extends Controller
 
         return view('market.show', [
             ...$this->view->resources($village, $now),
+            ...$this->view->population($village),
             'village' => $village,
             'target' => $target,
             'total' => $this->market->merchantsTotal($village),

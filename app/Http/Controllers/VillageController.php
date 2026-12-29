@@ -103,6 +103,7 @@ class VillageController extends Controller
             'village' => $village,
             'now' => $now,
             ...$this->view->resources($village, $now),
+            ...$this->view->population($village),
             'row' => $row,
             // Gebaut wird nur im Hauptgebäude, dort steht deshalb alles.
             ...($building === Building::Headquarters ? [

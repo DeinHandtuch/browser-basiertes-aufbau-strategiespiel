@@ -7,9 +7,10 @@
     $stage = max(1, (int) ceil(3 * $level / $building->maxLevel()));
 @endphp
 <x-layout :title="$building->label()" script>
-    <div class="village-head">
+    <div class="village-head centered">
         <h1>{{ $building->label() }}</h1>
         <x-village-nav :village="$village" route="village.building" :extra="[$building]"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
+        <p><x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />

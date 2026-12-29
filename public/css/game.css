@@ -433,6 +433,13 @@ tr.me > * { background: var(--me); }
 
 /* Dorfname mit Pfeilen, Dörferübersicht */
 .village-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-bottom: .5rem; min-width: 0; }
+@media (min-width: 48rem) {
+    /* Dorfname genau in der Mitte, egal wie lang die Überschrift links ist */
+    .village-head.centered { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+    .village-head.centered > :last-child { text-align: right; }
+    .village-head.centered .village-nav { justify-content: center; }
+}
+.village-head div p { margin: 0 0 .25rem; }
 .village-nav h1 { margin: 0; }
 .village-nav .name { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
 .arrow { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--surface); color: var(--accent); }
@@ -482,7 +489,14 @@ tr.me > * { background: var(--me); }
 .scene.night .plot.empty .plot-name { fill: #c3ccc4; }
 .scene.night .plot:hover .plot-name, .scene.night .plot:hover .troop-count { fill: #f3cf62; }
 .with-icon { vertical-align: middle; }
-@media (max-width: 26rem) { .resource { min-width: 0; padding-inline: .5rem; column-gap: .375rem; } .resource progress { min-width: 0; } }
+@media (max-width: 26rem) {
+    .resource { min-width: 0; padding-inline: .5rem; column-gap: .375rem; }
+    .resource progress { min-width: 0; }
+    /* Auch sechsstellige Zahlen passen ins Feld */
+    .resource > img { width: 22px; height: 22px; }
+    .resource strong[data-amount] { font-size: .9375rem; }
+    .recruit .amount-form { flex-wrap: wrap; justify-content: flex-end; }
+}
 .order:has(> .order-actions) { flex-wrap: wrap; gap: .5rem 1rem; }
 .order:has(> .order-actions) > :first-child { flex: 1 1 9rem; }
 .order > .order-actions { margin-left: auto; }

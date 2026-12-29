@@ -39,6 +39,12 @@ class PopulationTest extends TestCase
         $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('10.000 / 24.000');
         $this->get("/spiel/dorf/{$village->id}/truppen")->assertOk()->assertSee('10.000 / 24.000');
 
+        // Dieselbe Anzeige bei jedem Gebäude und beim Handel
+        foreach (array_keys($this->full()) as $building) {
+            $this->get("/spiel/dorf/{$village->id}/gebaeude/{$building}")->assertOk()->assertSee('10.000 / 24.000');
+        }
+        $this->get("/spiel/dorf/{$village->id}/markt")->assertOk()->assertSee('10.000 / 24.000')->assertSee('Händler');
+
         $recruit = fn (int $amount) => $this->from('/spiel')->post("/spiel/dorf/{$village->id}/rekrutieren", ['unit' => 'spearman', 'amount' => $amount]);
         config(['game.units.spearman.cost' => ['wood' => 1, 'clay' => 1, 'iron' => 1], 'game.troops.max_per_order' => 50_000]);
         $recruit(14_001)->assertSessionHasErrors(['game' => 'Dein Bauernhof kann so viele Truppen nicht ernähren.']);
