@@ -527,29 +527,16 @@ tr.me > * { background: var(--me); }
     .resource:last-child .tip::before { right: 2rem; left: auto; }
 }
 
-/* Lager: drei Speicher, die sich füllen */
-.store { margin: 1.25rem 0 1rem; }
-.store-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-.store-head > span { font-weight: 600; }
-.store-head:hover > span { text-decoration: underline; }
-.store-head strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
-.store ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; text-align: center; }
-.store li svg { display: block; width: 100%; max-width: 6rem; margin: 0 auto .25rem; }
-.store li > strong { display: block; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.store li > small { color: var(--muted); font-variant-numeric: tabular-nums; }
-.store li.is-full > small { color: var(--error); font-weight: 700; }
-.store-room { fill: var(--track); }
-.store-fill.wood { fill: #b07a45; }
-.store-fill.clay { fill: #c8683f; }
-.store-fill.iron { fill: #8299aa; }
-.store-frame { fill: none; stroke: #6b4a2b; stroke-width: 3; }
-.store-roof { fill: #a34722; stroke: #6b2f16; stroke-width: 2; stroke-linejoin: round; }
-.store-sign { fill: #f4ead2; stroke: #6b4a2b; stroke-width: 2; }
+/* Lager, Bevölkerung */
+.store { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .625rem; margin: 1rem 0; color: inherit; text-decoration: none; }
+.store > span { font-weight: 600; }
+.store:hover > span { text-decoration: underline; }
+.store small { margin-left: auto; color: var(--muted); }
+.store strong { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.farmer { margin-right: .25rem; vertical-align: -.3em; }
 
 /* Ruhmeshalle, Anfängerschutz */
 .hall-title { display: flex; align-items: center; gap: .625rem; }
-.protection.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding-block: .375rem; }
+.protection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding-block: .375rem; }
 .protection p { margin: .375rem 0; }
-.protection:not(.notice) { margin: 0 0 1rem; }
-.protection-chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--good-line); border-radius: 2rem; background: var(--good); color: var(--ink); font: inherit; font-size: .875rem; cursor: pointer; }
 .report h3 { margin: 1rem 0 .5rem; font-size: 1rem; }

@@ -22,21 +22,7 @@ function update() {
         if (count) {
             count.textContent = numbers.format(amount);
         }
-        const free = element.querySelector('[data-free]');
-        if (free) {
-            free.textContent = amount >= Number(capacity) ? 'voll' : `${numbers.format(Number(capacity) - amount)} frei`;
-        }
-        // Der Speicher im Bild füllt sich von unten.
-        const fill = element.querySelector('[data-fill-height]');
-        if (fill && Number(capacity) > 0) {
-            const height = Number(fill.dataset.fillHeight) * Math.min(1, amount / Number(capacity));
-            fill.setAttribute('height', height);
-            fill.setAttribute('y', 74 - height);
-        }
-        const progress = element.querySelector('progress');
-        if (progress) {
-            progress.value = amount;
-        }
+        element.querySelector('progress').value = amount;
         element.classList.toggle('is-full', amount >= Number(capacity));
     }
 

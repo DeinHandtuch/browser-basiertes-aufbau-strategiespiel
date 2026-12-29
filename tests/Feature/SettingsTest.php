@@ -60,7 +60,7 @@ class SettingsTest extends TestCase
 
     public function test_resources_show_production_and_store(): void
     {
-        $this->get('/spiel')->assertOk()->assertSee('pro Stunde</strong>', false)->assertSee('Platz für je')->assertSee(' frei</small>', false)
+        $this->get('/spiel')->assertOk()->assertSee('pro Stunde</strong>', false)->assertSee('Platz für je')->assertSee('/img/resources.svg', false)->assertSee('/img/farmer.svg', false)
             ->assertSee('aria-label="Einstellungen"', false)->assertDontSee('Dunkler Modus');
     }
 
@@ -98,16 +98,17 @@ class SettingsTest extends TestCase
         $this->protect($this->user, now()->addDay());
         $this->get('/spiel')->assertSee('Dein Anfängerschutz gilt bis');
 
-        $this->from('/spiel')->post('/einstellungen/anfaengerschutz', ['hide' => '1'])->assertRedirect('/spiel');
-        // Andere Einstellungen zu speichern ändert daran nichts.
-        $this->post('/einstellungen', ['hotkeys' => self::KEYS])->assertSessionHasNoErrors();
-        $this->get('/spiel')->assertDontSee('Dein Anfängerschutz gilt bis')->assertSee('Anfängerschutz anzeigen');
+        $this->from('/spiel')->post('/einstellungen/anfaengerschutz')->assertRedirect('/spiel');
+        $this->get('/spiel')->assertDontSee('Anfängerschutz');
         $this->assertTrue($this->user->isProtected());
 
-        $this->post('/einstellungen/anfaengerschutz', ['hide' => '0']);
+        // Der Schalter in den Einstellungen holt den Hinweis zurück und schaltet ihn auch aus.
+        $this->get('/einstellungen')->assertSee('name="show_protection" value="1" >', false);
+        $this->post('/einstellungen', ['hotkeys' => self::KEYS, 'show_protection' => '1'])->assertSessionHasNoErrors();
+        $this->get('/einstellungen')->assertSee('name="show_protection" value="1" checked>', false);
         $this->get('/spiel')->assertSee('Dein Anfängerschutz gilt bis');
-        $this->assertSame('k', $this->user->fresh()->hotkeys()['map']);
-        $this->post('/einstellungen/anfaengerschutz', ['hide' => 'x'])->assertSessionHasErrors('hide');
+        $this->post('/einstellungen', ['hotkeys' => self::KEYS]);
+        $this->get('/spiel')->assertDontSee('Anfängerschutz');
     }
 
     public function test_night_can_be_switched_off(): void

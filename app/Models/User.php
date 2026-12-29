@@ -170,7 +170,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->settings['day_night'] ?? true;
     }
 
-    /** Ob der Hinweis auf den eigenen Anfängerschutz eingeklappt ist. */
+    /** Ob der Hinweis auf den eigenen Anfängerschutz ausgeschaltet ist. */
     public function hidesProtection(): bool
     {
         return $this->settings['hide_protection'] ?? false;

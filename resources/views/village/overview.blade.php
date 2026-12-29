@@ -2,7 +2,7 @@
 <x-layout title="Deine Dörfer">
     <div class="village-head">
         <h1>Deine Dörfer</h1>
-        <p>{{ $rows->count() }} {{ $rows->count() === 1 ? 'Dorf' : 'Dörfer' }} · {{ Format::number($rows->sum(fn ($row) => $row['village']->points)) }} Punkte · Bevölkerung {{ Format::number($rows->sum('population')) }}</p>
+        <p>{{ $rows->count() }} {{ $rows->count() === 1 ? 'Dorf' : 'Dörfer' }} · {{ Format::number($rows->sum(fn ($row) => $row['village']->points)) }} Punkte · <img class="farmer" src="/img/farmer.svg" alt="" width="22" height="22">Bevölkerung {{ Format::number($rows->sum('population')) }}</p>
     </div>
     <ul class="village-list">
         @foreach ($rows as $row)
@@ -12,7 +12,7 @@
                 @if ($row['attacks'])
                     <p class="notice full bad">{{ $row['attacks'] === 1 ? 'Ein Angriff ist' : "{$row['attacks']} Angriffe sind" }} auf dem Weg hierher.</p>
                 @endif
-                <p>{{ Format::number($village->points) }} Punkte · Bevölkerung {{ Format::number($row['population']) }} von {{ Format::number($row['populationCapacity']) }}</p>
+                <p>{{ Format::number($village->points) }} Punkte · <img class="farmer" src="/img/farmer.svg" alt="" width="22" height="22">Bevölkerung {{ Format::number($row['population']) }} von {{ Format::number($row['populationCapacity']) }}</p>
                 <ul class="cost" aria-label="Rohstoffe">
                     @foreach ($row['resources'] as $resource)
                         <li @class(['is-full' => $resource['msUntilFull'] === 0])><img src="/img/{{ $resource['key'] }}.svg" alt="{{ $resource['label'] }}" width="18" height="18">{{ Format::number(intdiv($resource['milli'], 1000)) }}</li>

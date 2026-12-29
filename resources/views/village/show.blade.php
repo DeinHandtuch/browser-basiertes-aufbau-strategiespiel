@@ -3,12 +3,12 @@
 <x-layout :title="$village->name" script>
     <div class="village-head">
         <x-village-nav :village="$village" route="village.show"><h1>{{ $village->name }}</h1></x-village-nav>
-        <p>Koordinaten <a href="{{ route('map', ['x' => $village->x, 'y' => $village->y]) }}">{{ $village->x }}|{{ $village->y }}</a> · Bevölkerung {{ Format::number($population) }} von {{ Format::number($populationCapacity) }}</p>
+        <p>Koordinaten <a href="{{ route('map', ['x' => $village->x, 'y' => $village->y]) }}">{{ $village->x }}|{{ $village->y }}</a> · <img class="farmer" src="/img/farmer.svg" alt="" width="22" height="22">Bevölkerung {{ Format::number($population) }} von {{ Format::number($populationCapacity) }}</p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />
 
-    @if ($protectedUntil?->isFuture())
+    @if ($protectedUntil?->isFuture() && ! $user->hidesProtection())
         @include('village.protection')
     @endif
 

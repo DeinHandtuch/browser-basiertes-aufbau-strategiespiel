@@ -18,6 +18,11 @@
                 <span>Tag und Nacht im Dorf</span>
             </label>
             <p class="hint">Das Dorf wird nach Sonnenuntergang dunkel. Ausgeschaltet bleibt es immer Tag.</p>
+            <label class="switch">
+                <input type="checkbox" role="switch" name="show_protection" value="1" @checked($errors->any() ? old('show_protection') : ! $user->hidesProtection())>
+                <span>Anfängerschutz im Dorf anzeigen</span>
+            </label>
+            <p class="hint">Zeigt im Dorf, wie lange du noch geschützt bist. Der Schutz selbst gilt auch ausgeschaltet.</p>
         </section>
         <section class="card">
             <h2>Tasten</h2>

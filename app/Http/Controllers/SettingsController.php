@@ -17,12 +17,11 @@ class SettingsController extends Controller
         return view('account.settings', ['user' => $request->user(), 'hotkeys' => $request->user()->hotkeys()]);
     }
 
-    /** Blendet den Hinweis auf den Anfängerschutz aus oder wieder ein. */
+    /** Blendet den Hinweis auf den Anfängerschutz aus. Zurück kommt er über die Einstellungen. */
     public function protection(Request $request): RedirectResponse
     {
-        $data = $request->validate(['hide' => ['required', 'boolean']]);
         $user = $request->user();
-        $user->settings = [...$user->settings ?? [], 'hide_protection' => (bool) $data['hide']];
+        $user->settings = [...$user->settings ?? [], 'hide_protection' => true];
         $user->save();
 
         return back();
@@ -35,6 +34,7 @@ class SettingsController extends Controller
             'hotkeys' => ['bail', 'required', 'array:'.implode(',', $names)],
             'hotkeys.*' => ['bail', 'nullable', 'string', 'regex:/^[a-zäöüß0-9←→↑↓]$/iu'],
             'day_night' => ['nullable', 'boolean'],
+            'show_protection' => ['nullable', 'boolean'],
             'theme' => ['nullable', 'string', 'in:light,dark'],
         ], ['hotkeys.*.regex' => 'Erlaubt sind ein Buchstabe, eine Ziffer oder eine Pfeiltaste.'])
             ->after(function (ValidatorInstance $validator) use ($request): void {
@@ -54,6 +54,7 @@ class SettingsController extends Controller
             // Ein leeres Feld schaltet die Taste ab.
             'hotkeys' => $request->boolean('reset') ? [] : array_map(fn (?string $key): string => mb_strtolower((string) $key), $data['hotkeys']),
             'day_night' => $request->boolean('day_night'),
+            'hide_protection' => ! $request->boolean('show_protection'),
         ];
         $user->save();
 
