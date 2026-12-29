@@ -18,7 +18,14 @@ function update() {
         const { milli, perHour, capacity } = element.dataset;
         const amount = Math.floor(Math.min(Number(capacity), Number(milli) / 1000 + Number(perHour) * elapsed / 3600000));
 
-        element.querySelector('[data-amount]').textContent = numbers.format(amount);
+        const count = element.querySelector('[data-amount]');
+        if (count) {
+            count.textContent = numbers.format(amount);
+        }
+        const share = element.querySelector('[data-share]');
+        if (share && Number(capacity) > 0) {
+            share.textContent = `${Math.floor(amount * 100 / Number(capacity))} %`;
+        }
         element.querySelector('progress').value = amount;
         element.classList.toggle('is-full', amount >= Number(capacity));
     }

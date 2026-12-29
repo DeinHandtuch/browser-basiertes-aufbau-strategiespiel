@@ -53,7 +53,7 @@
                     @endforeach
                 </tbody>
             </table>
-            <p>Dein Lager fasst {{ Format::number($capacity) }} von jedem Rohstoff.</p>
+            @include('village.store')
             <details @if ($errors->has('name')) open @endif>
                 <summary>Dorf umbenennen</summary>
                 <form method="post" action="{{ route('village.rename', $village->id) }}">

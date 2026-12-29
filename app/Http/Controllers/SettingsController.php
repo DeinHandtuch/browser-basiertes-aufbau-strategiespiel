@@ -47,7 +47,7 @@ class SettingsController extends Controller
 
         $response = redirect()->route('settings')->with('status', 'Deine Einstellungen sind gespeichert.');
 
-        // Dasselbe Cookie wie beim Knopf in der Kopfzeile. Fehlt, wenn der Regler nicht bewegt wurde.
+        // Als Cookie, damit es auch vor dem Anmelden gilt. Fehlt, wenn der Regler nicht bewegt wurde.
         return isset($data['theme']) ? $response->withCookie(cookie()->forever('theme', $data['theme'])) : $response;
     }
 }

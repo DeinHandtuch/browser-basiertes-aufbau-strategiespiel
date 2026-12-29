@@ -26,7 +26,7 @@ class BuildingPageTest extends TestCase
             ->assertSee('aria-label="Residenz, nicht gebaut"', false);
 
         foreach (Building::cases() as $building) {
-            $this->assertSame($building === Building::Headquarters ? 2 : 1, substr_count($page->getContent(), $this->url($village, $building).'"'), $building->value);
+            $this->assertSame(in_array($building, [Building::Headquarters, Building::Storage], true) ? 2 : 1, substr_count($page->getContent(), $this->url($village, $building).'"'), $building->value);
         }
     }
 

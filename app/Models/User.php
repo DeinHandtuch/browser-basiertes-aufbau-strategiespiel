@@ -154,9 +154,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @return array<string, string> Aktion => Taste, leer wenn abgeschaltet */
     public function hotkeys(): array
     {
+        $own = $this->settings['hotkeys'] ?? [];
         $keys = [];
         foreach (Hotkey::cases() as $hotkey) {
-            $keys[$hotkey->value] = $this->settings['hotkeys'][$hotkey->value] ?? $hotkey->default();
+            // Eine später dazugekommene Taste nimmt keiner selbst gewählten den Platz weg.
+            $keys[$hotkey->value] = $own[$hotkey->value] ?? (in_array($hotkey->default(), $own, true) ? '' : $hotkey->default());
         }
 
         return $keys;

@@ -38,16 +38,30 @@ class SettingsTest extends TestCase
     public function test_hotkeys_have_defaults_and_can_be_changed(): void
     {
         // Mit nur einem Dorf gibt es nichts zu wechseln.
-        $this->assertSame(['m', 'v', 'r', 't'], array_keys($this->targets('/spiel/rangliste')));
+        $this->assertSame(['m', 'v', 'r', 't', 's'], array_keys($this->targets('/spiel/rangliste')));
 
         $this->post('/einstellungen', ['hotkeys' => self::KEYS, 'day_night' => '1'])->assertRedirect('/einstellungen')->assertSessionHasNoErrors();
-        $this->assertSame(['k', 'v', 't'], array_keys($this->targets('/spiel/rangliste')));
+        $this->assertSame(['k', 'v', 't', 's'], array_keys($this->targets('/spiel/rangliste')));
         $this->assertStringEndsWith('/spiel/karte', $this->targets('/spiel/rangliste')['k']['url']);
         $this->get('/einstellungen')->assertOk()->assertSee('value="k"', false);
         $this->assertNull(User::factory()->create()->fresh()->settings);
 
         $this->post('/einstellungen', ['hotkeys' => self::KEYS, 'reset' => '1']);
         $this->assertSame('m', $this->user->fresh()->hotkeys()['map']);
+    }
+
+    public function test_new_default_keys_do_not_replace_own_ones(): void
+    {
+        // Vor dem Simulator gespeichert, S ist schon vergeben.
+        $this->user->forceFill(['settings' => ['hotkeys' => [...self::KEYS, 'map' => 's'], 'day_night' => true]])->save();
+        $this->assertStringEndsWith('/spiel/karte', $this->targets('/spiel/rangliste')['s']['url']);
+        $this->assertSame('', $this->user->hotkeys()['simulator']);
+    }
+
+    public function test_resources_show_production_and_store(): void
+    {
+        $this->get('/spiel')->assertOk()->assertSee('pro Stunde</strong>', false)->assertSee('Platz je Rohstoff')->assertDontSee('Dein Lager fasst')
+            ->assertSee('aria-label="Einstellungen"', false)->assertDontSee('Dunkler Modus');
     }
 
     public function test_arrows_lead_to_the_neighbours_of_the_current_village(): void

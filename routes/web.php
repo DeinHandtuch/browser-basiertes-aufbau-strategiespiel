@@ -27,7 +27,6 @@ use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SimulatorController;
-use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TribeController;
 use App\Http\Controllers\TroopController;
 use App\Http\Controllers\VillageController;
@@ -36,7 +35,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WorldController::class, 'index'])->name('home');
 Route::redirect('/welten', '/');
-Route::post('/ansicht', ThemeController::class)->name('theme');
 
 Route::get('/impressum', [LegalController::class, 'imprint'])->name('imprint');
 Route::get('/datenschutz', [LegalController::class, 'privacy'])->name('privacy');

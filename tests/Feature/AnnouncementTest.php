@@ -79,8 +79,6 @@ class AnnouncementTest extends TestCase
     public function test_theme_choice_is_remembered(): void
     {
         $this->get('/')->assertSee('media="(prefers-color-scheme: dark)"', false);
-        $this->from('/')->post('/ansicht', ['theme' => 'dark'])->assertRedirect('/')->assertPlainCookie('theme', 'dark');
-        $this->post('/ansicht', ['theme' => 'lila'])->assertSessionHasErrors('theme');
 
         $this->withUnencryptedCookie('theme', 'dark')->get('/')->assertSee('/css/dark.css', false)->assertDontSee('prefers-color-scheme', false);
         $this->withUnencryptedCookie('theme', 'dark')->get('/gibt-es-nicht')->assertNotFound()->assertSee('/css/dark.css', false);

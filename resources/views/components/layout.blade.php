@@ -33,17 +33,9 @@
         </a>
         {{-- Fehlerseiten kommen ohne Datenbankzugriff aus. --}}
         @unless ($bare)
-            {{-- Beide Knöpfe sind da, das Stylesheet zeigt den passenden. --}}
-            <div class="tools">
             @auth
-                <a class="linklike" href="{{ route('settings') }}" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.300 2.500h3.400l.5 2.600 1.900.8 2.200-1.500 2.400 2.400-1.500 2.200.8 1.900 2.600.5v3.400l-2.600.5-.8 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.8-.5 2.600h-3.400l-.5-2.600-1.900-.8-2.200 1.500-2.400-2.400 1.500-2.200-.8-1.900-2.600-.5v-3.400l2.600-.5.8-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.8z" transform="translate(1.200 1.200) scale(.9)" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg><span>Einstellungen</span></a>
+                <a class="linklike settings-link" href="{{ route('settings') }}" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.300 2.500h3.400l.5 2.600 1.900.8 2.200-1.500 2.400 2.400-1.500 2.200.8 1.900 2.600.5v3.400l-2.600.5-.8 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.8-.5 2.600h-3.400l-.5-2.600-1.900-.8-2.200 1.500-2.400-2.400 1.500-2.200-.8-1.900-2.600-.5v-3.400l2.600-.5.8-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.8z" transform="translate(1.200 1.200) scale(.9)" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg></a>
             @endauth
-            <form class="theme" method="post" action="{{ route('theme') }}">
-                @csrf
-                <button class="linklike to-dark" name="theme" value="dark" type="submit" aria-label="Dunkler Modus" title="Dunkler Modus"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" fill="currentColor"/></svg></button>
-                <button class="linklike to-light" name="theme" value="light" type="submit" aria-label="Heller Modus" title="Heller Modus"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.500" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-            </form>
-            </div>
             <nav class="topnav" aria-label="Konto">
                 @auth
                     @if (auth()->user()->role->rank() > 0)

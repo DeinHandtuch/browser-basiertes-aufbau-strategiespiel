@@ -26,6 +26,7 @@ final class HotkeyTargets
                 Hotkey::Village => ['url' => route('game')],
                 Hotkey::Ranking => ['url' => route('ranking')],
                 Hotkey::Troops => ['url' => route('troops')],
+                Hotkey::Simulator => ['url' => route('simulator')],
             };
             if ($target !== null && $keys[$hotkey->value] !== '') {
                 $targets[$keys[$hotkey->value]] = $target;

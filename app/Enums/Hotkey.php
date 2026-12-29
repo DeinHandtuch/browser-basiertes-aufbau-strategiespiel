@@ -11,6 +11,7 @@ enum Hotkey: string
     case Village = 'village';
     case Ranking = 'ranking';
     case Troops = 'troops';
+    case Simulator = 'simulator';
 
     public function label(): string
     {
@@ -21,6 +22,7 @@ enum Hotkey: string
             self::Village => 'Dorfansicht',
             self::Ranking => 'Rangliste',
             self::Troops => 'Truppen',
+            self::Simulator => 'Simulator',
         };
     }
 
@@ -34,6 +36,7 @@ enum Hotkey: string
             self::Village => 'v',
             self::Ranking => 'r',
             self::Troops => 't',
+            self::Simulator => 's',
         };
     }
 }

@@ -33,8 +33,6 @@
     --hill-mid: #2c4539;
     --hill-near: #32523a;
 }
-.theme .to-dark { display: none; }
-.theme .to-light { display: inline-flex; }
 .scene:not(.night), .portrait, .map .tile, .legend .tile, .viewport, .world-map svg { filter: brightness(.82); }
 .viewport .tile { filter: none; }
 .plot:hover .plot-name, .plot:hover .troop-count { fill: #94401f; }
@@ -45,3 +43,6 @@
 .dot { outline: 1px solid #a6b1a8; }
 /* Dunkle Umrisse gehen auf dunklem Grund sonst unter */
 img[src$="time.svg"], img[src$="iron.svg"] { filter: brightness(1.35); }
+.tip { background: #e8ece4; color: #1f2622; }
+.tip::before { border-bottom-color: #e8ece4; }
+.resource .tip strong { color: #1f2622; }

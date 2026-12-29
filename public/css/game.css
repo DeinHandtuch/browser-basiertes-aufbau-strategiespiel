@@ -135,7 +135,7 @@ h2 { margin: 0 0 .75rem; font-size: 1.15rem; line-height: 1.3; }
     background: var(--surface);
     box-shadow: 0 2px 6px rgb(31 38 34 / .12);
 }
-.resource { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .25rem .5rem; padding: .5rem .75rem; }
+.resource { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .25rem .5rem; padding: .5rem .75rem; }
 .resource + .resource { border-left: 1px solid var(--line); }
 .resource-name { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.2; }
 .resource strong { font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -349,11 +349,8 @@ tr.me > * { background: var(--me); }
 
 /* Umschalter für hell und dunkel: auf dem Handy neben dem Logo, sonst ganz rechts */
 .brand { margin-right: auto; }
-.tools { display: flex; align-items: center; }
-.tools .linklike { justify-content: center; gap: .375rem; min-width: 2.75rem; }
-@media (max-width: 52rem) { .tools .linklike span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-.theme .to-light { display: none; }
-@media (min-width: 40rem) { .tools { order: 2; } }
+.settings-link { justify-content: center; min-width: 2.75rem; }
+@media (min-width: 40rem) { .settings-link { order: 2; } }
 
 /* Startseite */
 .hero { position: relative; margin-bottom: 2rem; border-radius: .75rem; overflow: hidden; background: linear-gradient(var(--sky), var(--sky-low) 75%); }
@@ -517,3 +514,29 @@ tr.me > * { background: var(--me); }
 .hotkeys input { width: 4rem; min-height: 2.75rem; border: 1px solid var(--field-line); border-radius: .375rem; background: var(--field); color: inherit; font: inherit; font-size: 1.125rem; font-weight: 700; text-align: center; text-transform: uppercase; }
 .hotkeys input[aria-invalid] { border-color: var(--error); }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::before { transition: none; } }
+
+/* Produktion beim Darüberfahren oder Antippen eines Rohstoffs */
+.tip { position: absolute; top: calc(100% + .375rem); left: 50%; z-index: 2; width: max-content; max-width: 14rem; padding: .5rem .75rem; border-radius: .375rem; background: #1f2622; color: #fff; font-size: .875rem; line-height: 1.4; box-shadow: 0 2px 8px rgb(0 0 0 / .3); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity .12s; pointer-events: none; }
+.tip::before { content: ""; position: absolute; bottom: 100%; left: calc(50% - .375rem); border: .375rem solid transparent; border-top: 0; border-bottom-color: #1f2622; }
+.resource .tip strong { display: block; color: #fff; }
+.resource:hover .tip, .resource:focus .tip { opacity: 1; visibility: visible; }
+@media (max-width: 40rem) {
+    .resource:first-child .tip { left: 0; transform: none; }
+    .resource:last-child .tip { right: 0; left: auto; transform: none; }
+    .resource:first-child .tip::before { left: 2rem; }
+    .resource:last-child .tip::before { right: 2rem; left: auto; }
+}
+
+/* Lager: Bild, Platz und Füllstand */
+.store { margin: 1rem 0; padding: .875rem; border: 1px solid var(--line); border-radius: .5rem; }
+.store-head { display: flex; align-items: center; gap: .875rem; margin-bottom: .75rem; color: inherit; text-decoration: none; }
+.store-head:hover strong { text-decoration: underline; }
+.store-head .portrait { width: 5.5rem; }
+.store-head span { min-width: 0; font-size: .9375rem; line-height: 1.3; }
+.store-head strong { display: block; font-size: 1.625rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.store-head small { color: var(--muted); }
+.store ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.store li { display: grid; grid-template-columns: auto 1fr 3.25rem; align-items: center; gap: .625rem; }
+.store progress { grid-column: auto; height: .75rem; }
+.store [data-share] { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.store .is-full [data-share] { color: var(--error); }
