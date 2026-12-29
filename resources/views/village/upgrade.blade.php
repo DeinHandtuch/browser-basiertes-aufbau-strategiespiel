@@ -11,7 +11,7 @@
                 <li><img src="/img/{{ $resource->value }}.svg" alt="{{ $resource->label() }}" width="18" height="18">{{ Format::number($row['cost'][$resource->value]) }}</li>
             @endforeach
             @if ($row['population'] > 0)
-                <li><img src="/img/population.svg" alt="Bevölkerung" width="18" height="18">{{ Format::number($row['population']) }}</li>
+                <li><img src="/img/farmer.svg" alt="Bevölkerung" width="20" height="20">{{ Format::number($row['population']) }}</li>
             @endif
             <li><img src="/img/time.svg" alt="Bauzeit" width="18" height="18">{{ Format::duration($row['duration']) }}</li>
         </ul>

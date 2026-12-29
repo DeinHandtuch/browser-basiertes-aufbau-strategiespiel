@@ -15,6 +15,7 @@ use App\Models\MultiAccountFlag;
 use App\Models\TradeTransport;
 use App\Models\User;
 use App\Models\Village;
+use App\Models\World;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -164,5 +165,29 @@ class AdminTest extends TestCase
         app(EventProcessor::class)->processDue(now());
         $this->assertSame(EventStatus::Done, $event->fresh()->status);
         $this->assertGreaterThanOrEqual(100_000, $village->fresh()->wood);
+    }
+
+    public function test_only_admins_can_found_a_complete_test_village(): void
+    {
+        foreach ([$this->player, $this->moderator] as $user) {
+            $this->as($user)->get('/spiel/doerfer')->assertOk()->assertDontSee('Testdorf anlegen');
+            $this->post('/spiel/testdorf')->assertNotFound();
+            $this->assertSame(1, $user->villages()->count());
+        }
+
+        $this->as($this->admin)->get('/spiel/doerfer')->assertSee('Testdorf anlegen');
+        $this->post('/spiel/testdorf')->assertSessionHasNoErrors();
+
+        $village = $this->admin->villages()->latest('id')->firstOrFail();
+        $this->assertSame(2, $this->admin->villages()->count());
+        $this->assertSame(array_map(fn (array $building): int => $building['max'], config('game.buildings')), array_intersect_key($village->levels(), config('game.buildings')));
+        $this->assertSame(config('game.construction.max_points'), $village->points);
+        $this->assertSame(400_000_000, $village->wood);
+        $this->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee("/spiel/dorf/{$village->id}/gebaeude/farm\"", false)->assertSee('Testdorf');
+        $this->assertSame('test', AdminAction::sole()->action);
+
+        World::whereKey($village->world_id)->update(['finished_at' => now()]);
+        $this->from('/spiel/doerfer')->post('/spiel/testdorf')->assertSessionHasErrors('game');
+        $this->assertSame(2, $this->admin->villages()->count());
     }
 }

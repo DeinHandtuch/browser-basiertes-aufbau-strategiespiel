@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementContro
 use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PlayerController;
+use App\Http\Controllers\Admin\TestVillageController;
 use App\Http\Controllers\Admin\WorldController as AdminWorldController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\Auth\ConfirmPasswordController;
@@ -110,6 +111,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware(['verified', 'world:required'])->prefix('spiel')->group(function (): void {
         Route::get('/', [VillageController::class, 'index'])->name('game');
         Route::get('/doerfer', [VillageController::class, 'overview'])->name('villages');
+        Route::post('/testdorf', TestVillageController::class)->middleware(['role:admin', 'throttle:write'])->name('villages.test');
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile');
         Route::post('/profil', [ProfileController::class, 'update'])->middleware('throttle:write')->name('profile.update');
         Route::get('/dorf/{village}', [VillageController::class, 'show'])->whereNumber('village')->name('village.show');

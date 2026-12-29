@@ -16,6 +16,7 @@ class VillageFounder
         private readonly Construction $construction,
         private readonly WorldMap $map,
         private readonly Worlds $worlds,
+        private readonly Economy $economy,
     ) {}
 
     /**
@@ -48,6 +49,18 @@ class VillageFounder
         );
 
         return $this->found($user, "Dorf von {$user->name}", $this->startLevels());
+    }
+
+    /** Zum Ausprobieren: alle Gebäude auf höchster Stufe und ein volles Lager. Der Aufrufer prüft die Rechte. */
+    public function foundTestVillage(User $user): Village
+    {
+        return DB::transaction(function () use ($user): Village {
+            World::lockForUpdate()->findOrFail($this->worlds->id())->mustRun();
+            $levels = array_map(fn (array $building): int => $building['max'], config('game.buildings'));
+            $full = $this->economy->storageCapacity($levels[Building::Storage->value]);
+
+            return $this->found($user, 'Testdorf', $levels, ['wood' => $full, 'clay' => $full, 'iron' => $full]);
+        });
     }
 
     /** Wer schon dabei ist, darf immer zurück. Sonst zählt das Spielerlimit der Welt. */
@@ -108,11 +121,14 @@ class VillageFounder
         return array_map(fn (array $building): int => $building['start'], config('game.buildings'));
     }
 
-    /** @param  array<string, int>  $levels */
-    private function found(?User $user, string $name, array $levels): Village
+    /**
+     * @param  array<string, int>  $levels
+     * @param  array<string, int>|null  $resources  ohne Angabe die eines neuen Dorfs
+     */
+    private function found(?User $user, string $name, array $levels, ?array $resources = null): Village
     {
-        return $this->map->settle(function (int $x, int $y) use ($user, $name, $levels): Village {
-            $stock = array_map(fn (int $amount): int => $amount * Economy::MILLI, config('game.economy.start_resources'));
+        return $this->map->settle(function (int $x, int $y) use ($user, $name, $levels, $resources): Village {
+            $stock = array_map(fn (int $amount): int => $amount * Economy::MILLI, $resources ?? config('game.economy.start_resources'));
 
             $village = new Village;
             $village->forceFill([
