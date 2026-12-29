@@ -282,6 +282,55 @@ class CombatTest extends TestCase
         $this->actingAs($this->attacker->user)->get('/spiel/berichte/'.$this->reportFor($this->attacker)->id)->assertOk()->assertSee('gescheitert')->assertDontSee('Angriff simulieren');
     }
 
+    public function test_scouts_in_an_attack_always_report(): void
+    {
+        $this->defender->forceFill(['wood' => 5_000_000])->save();
+        $this->station($this->defender, ['spearman' => 50]);
+        $this->station($this->attacker, ['rider' => 9], $this->defender);
+        $this->launch(MovementType::Attack, ['axeman' => 100, 'scout' => 5]);
+
+        $this->advanceTo('13:00:00');
+
+        $report = $this->reportFor($this->attacker);
+        $scouted = $report->report->data['scouted'];
+        $this->assertSame(0, $report->report->data['lost']['scout']);
+        $this->assertSame(intdiv($this->defender->fresh()->wood, 1000), $scouted['resources']['wood']); // nach der Plünderung
+        $this->assertSame(['rider' => 9], $scouted['troops_away']);
+        $this->assertSame(1, $scouted['buildings']['headquarters']);
+        $this->actingAs($this->attacker->user)->get("/spiel/berichte/{$report->id}")->assertOk()
+            ->assertSee('Von Spähern berichtet')->assertSee('Truppen außerhalb')->assertSee('Nächsten Angriff simulieren');
+        $this->actingAs($this->defender->user)->get('/spiel/berichte/'.$this->reportFor($this->defender)->id)->assertOk()
+            ->assertDontSee('Von Spähern berichtet')->assertDontSee('Nächsten Angriff');
+    }
+
+    public function test_scouts_return_even_from_a_lost_battle(): void
+    {
+        $this->station($this->defender, ['shieldbearer' => 777, 'scout' => 5]);
+        $this->launch(MovementType::Attack, ['axeman' => 10, 'scout' => 10]);
+
+        $this->advanceTo('13:00:00');
+
+        $this->assertSame(['scout' => 6], Movement::where('type', MovementType::Return)->with('units')->sole()->amounts()); // 10 x (1 - 0,5^1,5)
+        $report = $this->reportFor($this->attacker);
+        $this->assertArrayHasKey('buildings', $report->report->data['scouted']);
+        $this->assertArrayNotHasKey('troops_away', $report->report->data['scouted']);
+        $this->actingAs($this->attacker->user)->get("/spiel/berichte/{$report->id}")->assertOk()->assertSee('verloren')->assertSee('777');
+        $this->actingAs($this->attacker->user)->get('/spiel/berichte')->assertOk();
+    }
+
+    public function test_attack_with_caught_scouts_reports_nothing(): void
+    {
+        $this->station($this->defender, ['shieldbearer' => 777, 'scout' => 50]);
+        $this->launch(MovementType::Attack, ['axeman' => 10, 'scout' => 10]);
+
+        $this->advanceTo('13:00:00');
+
+        $report = $this->reportFor($this->attacker);
+        $this->assertNull($report->report->data['scouted']);
+        $this->actingAs($this->attacker->user)->get("/spiel/berichte/{$report->id}")->assertOk()
+            ->assertSee('Keiner deiner Späher')->assertDontSee('777')->assertDontSee('simulieren');
+    }
+
     // --- Zustimmung und Eroberung ---
 
     public function test_governor_lowers_loyalty_only_in_victory(): void

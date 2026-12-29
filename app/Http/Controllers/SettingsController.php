@@ -17,6 +17,17 @@ class SettingsController extends Controller
         return view('account.settings', ['user' => $request->user(), 'hotkeys' => $request->user()->hotkeys()]);
     }
 
+    /** Blendet den Hinweis auf den Anfängerschutz aus oder wieder ein. */
+    public function protection(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['hide' => ['required', 'boolean']]);
+        $user = $request->user();
+        $user->settings = [...$user->settings ?? [], 'hide_protection' => (bool) $data['hide']];
+        $user->save();
+
+        return back();
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $names = array_column(Hotkey::cases(), 'value');
@@ -39,6 +50,7 @@ class SettingsController extends Controller
 
         $user = $request->user();
         $user->settings = [
+            ...$user->settings ?? [],
             // Ein leeres Feld schaltet die Taste ab.
             'hotkeys' => $request->boolean('reset') ? [] : array_map(fn (?string $key): string => mb_strtolower((string) $key), $data['hotkeys']),
             'day_night' => $request->boolean('day_night'),

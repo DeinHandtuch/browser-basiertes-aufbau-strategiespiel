@@ -11,7 +11,7 @@
             <p class="notice full">Dieses Dorf gehört jemandem aus deinem Stamm.</p>
         @endif
         @if ($losesProtection)
-            <p class="notice bad">Greifst du diesen Spieler an oder spionierst ihn aus, endet dein eigener Anfängerschutz sofort.</p>
+            <p class="notice bad">Greifst du diesen Spieler an, auch nur mit Spähern, endet dein eigener Anfängerschutz sofort.</p>
         @endif
         @if ($errors->hasAny(['type', 'units', 'units.*']))
             <p class="notice bad" role="alert">{{ $errors->first('type') ?: ($errors->first('units') ?: $errors->first('units.*')) }}</p>
@@ -38,9 +38,12 @@
                 </tbody>
             </table>
             <p>Laufzeit: <strong data-travel-total>richtet sich nach der langsamsten Einheit</strong></p>
+            @if (in_array(App\Enums\MovementType::Attack, $types, true))
+                <p class="hint">Sind Späher dabei, spionieren sie das Dorf automatisch aus. Schickst du nur Späher, wird nicht gekämpft.</p>
+            @endif
             <div class="actions">
                 @foreach ($types as $type)
-                    <button @class(['button', 'secondary' => ! $loop->first]) type="submit" name="type" value="{{ $type->value }}">{{ ['attack' => 'Angreifen', 'spy' => 'Ausspionieren', 'support' => 'Unterstützen'][$type->value] }}</button>
+                    <button @class(['button', 'secondary' => ! $loop->first]) type="submit" name="type" value="{{ $type->value }}">{{ ['attack' => 'Angreifen', 'support' => 'Unterstützen'][$type->value] }}</button>
                 @endforeach
             </div>
         </form>

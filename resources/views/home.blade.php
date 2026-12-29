@@ -61,7 +61,7 @@
     </ul>
 
     @if ($victories->isNotEmpty())
-        <h2 class="section-title">Ruhmeshalle</h2>
+        <h2 class="section-title hall-title"><img src="/img/trophy.svg" alt="" width="40" height="40">Ruhmeshalle</h2>
         <section class="card hall">
             <ul class="items">
                 @foreach ($victories as $victory)

@@ -124,7 +124,7 @@ class GoalTest extends TestCase
 
         $this->actingAs($a)->get("/spiel/dorf/{$mine[0]->id}")->assertOk()->assertSee('Gewonnen hat Gustav');
         $this->get("/spiel/spieler/{$a->id}")->assertSee('Sieger von Welt 1');
-        $this->get('/')->assertSee('Ruhmeshalle')->assertSee('Gustav');
+        $this->get('/')->assertSee('Ruhmeshalle')->assertSee('/img/trophy.svg', false)->assertSee('Gustav');
         auth()->logout();
         $this->get('/')->assertDontSee('Gustav');
     }

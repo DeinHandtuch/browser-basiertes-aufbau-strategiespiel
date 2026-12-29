@@ -31,6 +31,10 @@ class Movements
     public function send(User $user, Village $from, Village $to, MovementType $type, array $amounts, CarbonImmutable $now): Movement
     {
         $amounts = array_filter($amounts);
+        // Späher ohne Begleitung greifen nicht an, sie sehen sich nur unbemerkt um.
+        if ($type === MovementType::Attack && array_keys($amounts) === [Unit::Scout->value]) {
+            $type = MovementType::Spy;
+        }
         $this->checkOrder($user, $from, $to, $type, $amounts);
 
         $this->garrison->remove($from->id, $from->id, $amounts);
@@ -116,13 +120,9 @@ class Movements
     /** @param  array<string, int>  $amounts */
     private function checkOrder(User $user, Village $from, Village $to, MovementType $type, array $amounts): void
     {
-        $onlyScouts = array_keys($amounts) === [Unit::Scout->value];
-
         $problem = match (true) {
             $from->is($to) => 'Die Truppen stehen schon in diesem Dorf.',
             $amounts === [] => 'Wähle mindestens eine Einheit aus.',
-            $type === MovementType::Spy && ! $onlyScouts => 'Nur Späher können spionieren.',
-            $type === MovementType::Attack && $onlyScouts => 'Späher allein können nicht angreifen. Wähle Spionage.',
             $type === MovementType::Support && $to->user_id === null => 'Verlassene Dörfer kannst du nicht unterstützen.',
             $type->isHostile() && $to->user_id === $user->id => 'Dieses Dorf gehört dir.',
             $type->isHostile() && ($to->user?->isProtected() ?? false) => 'Dieser Spieler steht noch unter Anfängerschutz.',

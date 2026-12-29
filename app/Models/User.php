@@ -24,7 +24,7 @@ use Illuminate\Notifications\Notifiable;
  * @property CarbonImmutable|null $last_active_at
  * @property CarbonImmutable|null $banned_until
  * @property string|null $ban_reason
- * @property array{hotkeys?: array<string, string>, day_night?: bool}|null $settings
+ * @property array{hotkeys?: array<string, string>, day_night?: bool, hide_protection?: bool}|null $settings
  * @property int $seen_announcement_id bis hierhin sind Rundmeldungen weggeklickt
  */
 // Nur diese Felder dürfen aus Formularen stammen. Rolle, Schutz und Sperre
@@ -168,6 +168,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function wantsDayAndNight(): bool
     {
         return $this->settings['day_night'] ?? true;
+    }
+
+    /** Ob der Hinweis auf den eigenen Anfängerschutz eingeklappt ist. */
+    public function hidesProtection(): bool
+    {
+        return $this->settings['hide_protection'] ?? false;
     }
 
     public function isBanned(): bool

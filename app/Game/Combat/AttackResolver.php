@@ -29,6 +29,7 @@ class AttackResolver
         private readonly Movements $movements,
         private readonly Conquest $conquest,
         private readonly ReportWriter $reports,
+        private readonly Reconnaissance $reconnaissance,
     ) {}
 
     public function resolve(Movement $movement, Village $home, Village $target, CarbonImmutable $time): void
@@ -68,6 +69,10 @@ class AttackResolver
             $this->movements->start(MovementType::Return, $home->id, $target->id, $home->id, $survivors, $time, $arrival, $loot);
         }
 
+        // Späher sehen sich nach dem Kampf um: Sie melden, was nach der Plünderung übrig ist.
+        $scouts = $sent[Unit::Scout->value] ?? 0;
+        $scoutsLeft = $scouts - ($result->attackersLost[Unit::Scout->value] ?? 0);
+
         $facts = ['won' => $result->won, 'conquered' => $conquered];
         $this->reports->write(ReportType::Attack, $home, $defender, $time, [
             ...$facts,
@@ -78,6 +83,7 @@ class AttackResolver
             'defenders_lost' => $this->total($result->defendersLost),
             'wall' => [$wallBefore, $result->wallAfter],
             'loot' => $loot,
+            'scouted' => $scoutsLeft > 0 && ! $conquered ? $this->reconnaissance->explore($target, $scoutsLeft / $scouts) : null,
             'carry' => $this->rules->sum($survivors, 'carry'),
             'loyalty' => $target->loyalty !== $loyaltyBefore ? [$loyaltyBefore, $conquered ? 0 : $target->loyalty] : null,
         ], array_filter([

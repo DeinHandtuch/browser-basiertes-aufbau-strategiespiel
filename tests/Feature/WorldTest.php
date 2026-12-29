@@ -181,7 +181,7 @@ class WorldTest extends TestCase
         $offer = app(Worlds::class)->run($this->fast, fn () => app(Market::class)->offer($b, Resource::Wood, 100, Resource::Clay, 100, 1, CarbonImmutable::now()));
 
         $this->actingAs($a->user);
-        foreach (['attack', 'support', 'spy'] as $type) {
+        foreach (['attack', 'support'] as $type) {
             $this->post("/spiel/dorf/{$a->id}/senden/{$b->id}", ['type' => $type, 'units' => ['axeman' => 5]])->assertNotFound();
         }
         $this->post("/spiel/dorf/{$a->id}/markt/senden", ['x' => 2, 'y' => 1, 'goods' => ['wood' => 100]])->assertSessionHasErrors('x');

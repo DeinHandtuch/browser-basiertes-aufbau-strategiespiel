@@ -46,6 +46,10 @@ class ReportRecipient extends Model
         if ($this->report->type === ReportType::Attack && $this->perspective === Perspective::Attacker && ! $data['survivors']) {
             unset($data['defenders'], $data['defenders_lost'], $data['wall']);
         }
+        // Was Späher berichten, geht nur den Angreifer etwas an.
+        if ($this->perspective === Perspective::Defender) {
+            unset($data['scouted']);
+        }
         // Der Ausspionierte erfährt nur, wen er erwischt hat.
         if ($this->report->type === ReportType::Spy && $this->perspective === Perspective::Defender) {
             unset($data['sent'], $data['found']);

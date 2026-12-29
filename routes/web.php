@@ -64,6 +64,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/konto', [AccountController::class, 'show'])->name('account');
     Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings');
     Route::post('/einstellungen', [SettingsController::class, 'update'])->middleware('throttle:write')->name('settings.update');
+    Route::post('/einstellungen/anfaengerschutz', [SettingsController::class, 'protection'])->name('settings.protection');
     Route::post('/konto/loeschen', [AccountController::class, 'destroy'])->middleware('throttle:login')->name('account.destroy');
 
     Route::get('/rundmeldungen', [AnnouncementController::class, 'index'])->name('announcements');

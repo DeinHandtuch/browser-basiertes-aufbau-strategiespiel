@@ -41,10 +41,10 @@
             @if ($result === null)
                 <h2>Ergebnis</h2>
                 <p>Hier siehst du, wer gewinnt, welche Verluste es gibt und wie viele Truppen du mindestens brauchst.</p>
-                <p class="hint">Tipp: In einem Spionagebericht führt ein Knopf hierher, die gefundenen Truppen sind dann schon eingetragen.</p>
+                <p class="hint">Tipp: Waren Späher dabei, führt im Bericht ein Knopf hierher, die gesehenen Truppen sind dann schon eingetragen.</p>
             @elseif ($result['spy'])
                 <h2>Spionage</h2>
-                <p>Nur Späher: Sie greifen nicht an, sie spionieren.</p>
+                <p>Nur Späher: Es wird nicht gekämpft, sie spionieren das Dorf aus.</p>
                 <p><strong>{{ $result['lost'] < $result['sent'] ? 'Die Spionage gelingt.' : 'Kein Späher kommt zurück.' }}</strong> Du verlierst {{ Format::number($result['lost']) }} von {{ Format::number($result['sent']) }} Spähern.</p>
             @else
                 @php($battle = $result['battle'])

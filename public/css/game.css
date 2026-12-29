@@ -527,16 +527,29 @@ tr.me > * { background: var(--me); }
     .resource:last-child .tip::before { right: 2rem; left: auto; }
 }
 
-/* Lager: Bild, Platz und Füllstand */
-.store { margin: 1rem 0; padding: .875rem; border: 1px solid var(--line); border-radius: .5rem; }
-.store-head { display: flex; align-items: center; gap: .875rem; margin-bottom: .75rem; color: inherit; text-decoration: none; }
-.store-head:hover strong { text-decoration: underline; }
-.store-head .portrait { width: 5.5rem; }
-.store-head span { min-width: 0; font-size: .9375rem; line-height: 1.3; }
-.store-head strong { display: block; font-size: 1.625rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.store-head small { color: var(--muted); }
-.store ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.store li { display: grid; grid-template-columns: auto 1fr 3.25rem; align-items: center; gap: .625rem; }
-.store progress { grid-column: auto; height: .75rem; }
-.store [data-share] { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.store .is-full [data-share] { color: var(--error); }
+/* Lager: drei Speicher, die sich füllen */
+.store { margin: 1.25rem 0 1rem; }
+.store-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.store-head > span { font-weight: 600; }
+.store-head:hover > span { text-decoration: underline; }
+.store-head strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.store ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; text-align: center; }
+.store li svg { display: block; width: 100%; max-width: 6rem; margin: 0 auto .25rem; }
+.store li > strong { display: block; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.store li > small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.store li.is-full > small { color: var(--error); font-weight: 700; }
+.store-room { fill: var(--track); }
+.store-fill.wood { fill: #b07a45; }
+.store-fill.clay { fill: #c8683f; }
+.store-fill.iron { fill: #8299aa; }
+.store-frame { fill: none; stroke: #6b4a2b; stroke-width: 3; }
+.store-roof { fill: #a34722; stroke: #6b2f16; stroke-width: 2; stroke-linejoin: round; }
+.store-sign { fill: #f4ead2; stroke: #6b4a2b; stroke-width: 2; }
+
+/* Ruhmeshalle, Anfängerschutz */
+.hall-title { display: flex; align-items: center; gap: .625rem; }
+.protection.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding-block: .375rem; }
+.protection p { margin: .375rem 0; }
+.protection:not(.notice) { margin: 0 0 1rem; }
+.protection-chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--good-line); border-radius: 2rem; background: var(--good); color: var(--ink); font: inherit; font-size: .875rem; cursor: pointer; }
+.report h3 { margin: 1rem 0 .5rem; font-size: 1rem; }

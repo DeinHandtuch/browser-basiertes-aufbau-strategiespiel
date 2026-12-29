@@ -14,6 +14,9 @@ final readonly class CombatRules
     public function __construct(private array $units, private array $rules) {}
 
     /**
+     * Späher des Angreifers kämpfen nicht mit. Sie treffen nur auf Späher und
+     * kommen auch dann zurück, wenn der Rest der Armee verliert.
+     *
      * @param  array<string, int>  $attackers
      * @param  array<int, array<string, int>>  $defenders  je Heimatdorf eine Gruppe
      */
@@ -31,9 +34,14 @@ final readonly class CombatRules
             default => 0.0,
         };
 
+        $attackersLost = $this->losses($attackers, $won ? $winnerLosses : 1.0);
+        if (isset($attackers['scout'])) {
+            $attackersLost['scout'] = $this->scoutsLost($attackers['scout'], array_sum(array_column($defenders, 'scout')));
+        }
+
         return new BattleResult(
             won: $won,
-            attackersLost: $this->losses($attackers, $won ? $winnerLosses : 1.0),
+            attackersLost: $attackersLost,
             defendersLost: array_map(fn (array $group): array => $this->losses($group, $won ? 1.0 : $winnerLosses), $defenders),
             wallAfter: $wallAfter,
         );

@@ -9,7 +9,7 @@
     <x-resource-bar :resources="$resources" :capacity="$capacity" />
 
     @if ($protectedUntil?->isFuture())
-        <p class="notice full">Dein Anfängerschutz gilt bis <strong>{{ $protectedUntil->timezone(config('game.world.display_timezone'))->format('d.m.Y, H:i') }} Uhr</strong>.</p>
+        @include('village.protection')
     @endif
 
     @if ($loyalty < 100)

@@ -44,7 +44,6 @@ class MovementController extends Controller
         $protected = $target->user?->isProtected() ?? false;
         $types = array_filter([
             ! $own && ! $protected ? MovementType::Attack : null,
-            ! $own && ! $protected ? MovementType::Spy : null,
             $target->user_id !== null ? MovementType::Support : null,
         ]);
 
@@ -68,26 +67,26 @@ class MovementController extends Controller
     public function store(Request $request, int $village, int $target): RedirectResponse
     {
         $data = $request->validate([
-            'type' => ['bail', 'required', 'string', Rule::enum(MovementType::class)->except(MovementType::Return)],
+            'type' => ['bail', 'required', 'string', Rule::enum(MovementType::class)->only([MovementType::Attack, MovementType::Support])],
             'units' => ['bail', 'required', 'array:'.implode(',', array_column(Unit::cases(), 'value'))],
             'units.*' => ['nullable', 'integer', 'min:0', 'max:10000000'],
         ]);
         $type = MovementType::from($data['type']);
         abort_unless(Village::whereKey($target)->exists(), 404);
 
-        $name = $this->action->run(
+        [$sent, $name] = $this->action->run(
             $request->user(),
             $village,
-            function (Village $from, CarbonImmutable $now, Collection $villages) use ($request, $target, $type, $data): string {
+            function (Village $from, CarbonImmutable $now, Collection $villages) use ($request, $target, $type, $data): array {
                 $to = $villages[$target];
-                $this->movements->send($request->user(), $from, $to, $type, array_map(intval(...), $data['units']), $now);
+                $movement = $this->movements->send($request->user(), $from, $to, $type, array_map(intval(...), $data['units']), $now);
 
-                return $to->name;
+                return [$movement->type, $to->name];
             },
             [$target],
         );
 
-        return redirect()->route('troops.show', $village)->with('status', "{$type->label()} unterwegs nach {$name}.");
+        return redirect()->route('troops.show', $village)->with('status', "{$sent->label()} unterwegs nach {$name}.");
     }
 
     public function recall(Request $request, int $village, int $movement): RedirectResponse

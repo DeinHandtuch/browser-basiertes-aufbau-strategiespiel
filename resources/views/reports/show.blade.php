@@ -2,8 +2,20 @@
 @use(App\Enums\Perspective)
 @use(App\Enums\ReportType)
 @use(App\Support\Format)
-@php($type = $recipient->report->type)
-@php($attacking = $recipient->perspective === Perspective::Attacker)
+@php
+    $type = $recipient->report->type;
+    $attacking = $recipient->perspective === Perspective::Attacker;
+    // Truppen und Wall, die Späher zuletzt gesehen haben, für den Simulator
+    $simulate = match (true) {
+        ! $attacking => null,
+        $type === ReportType::Spy && $data['found'] !== null => ['d' => $data['found']['troops'], 'wall' => $data['found']['buildings'][Building::Wall->value] ?? null],
+        $type === ReportType::Attack && ($data['scouted'] ?? null) !== null => [
+            'd' => array_filter(collect($data['defenders'])->map(fn (int $amount, string $unit): int => $amount - ($data['defenders_lost'][$unit] ?? 0))->all()),
+            'wall' => $data['wall'][1],
+        ],
+        default => null,
+    };
+@endphp
 <x-layout :title="$recipient->title()">
     <section class="card report">
         <h1>{{ $recipient->title() }}</h1>
@@ -43,6 +55,14 @@
                     <p class="hint">{{ Format::number(array_sum($data['loot'])) }} von {{ Format::number($data['carry']) }} Tragkraft genutzt</p>
                 @endif
             @endif
+            @if ($data['scouted'] ?? null)
+                <h2>Von Spähern berichtet</h2>
+                <h3>Rohstoffe, die noch im Dorf liegen</h3>
+                <x-amounts :resources="$data['scouted']['resources']" />
+                @include('reports.scouted', ['found' => $data['scouted'], 'heading' => 'h3'])
+            @elseif ($attacking && ($data['sent']['scout'] ?? 0) > 0 && ! $data['conquered'] && array_key_exists('scouted', $data))
+                <p>Keiner deiner Späher ist zurückgekehrt.</p>
+            @endif
         @elseif ($type === ReportType::Support)
             <p>{{ $data['won'] ? 'Der Angreifer hat gewonnen.' : 'Der Angriff wurde abgewehrt.' }}</p>
             <x-losses title="Deine Truppen dort" :amounts="$data['sent']" :lost="$data['lost']" />
@@ -57,26 +77,13 @@
                 <x-amounts :resources="$data['found']['resources']" />
                 <h2>Truppen im Dorf</h2>
                 @if ($data['found']['troops']) <x-units :amounts="$data['found']['troops']" /> @else <p>Keine Truppen.</p> @endif
-                @isset($data['found']['troops_away'])
-                    <h2>Truppen außerhalb</h2>
-                    @if ($data['found']['troops_away']) <x-units :amounts="$data['found']['troops_away']" /> @else <p>Keine Truppen.</p> @endif
-                @endisset
-                @isset($data['found']['buildings'])
-                    <h2>Gebäude</h2>
-                    <ul class="unit-list">
-                        @foreach (Building::cases() as $building)
-                            @isset($data['found']['buildings'][$building->value])
-                                <li>{{ $building->label() }} <strong>{{ $data['found']['buildings'][$building->value] }}</strong></li>
-                            @endisset
-                        @endforeach
-                    </ul>
-                @endisset
+                @include('reports.scouted', ['found' => $data['found'], 'heading' => 'h2'])
             @endif
         @endif
 
         <div class="actions">
-            @if ($type === ReportType::Spy && $attacking && $data['found'] !== null)
-                <a class="button" href="{{ route('simulator', ['d' => $data['found']['troops'], 'wall' => $data['found']['buildings'][Building::Wall->value] ?? null]) }}">Angriff simulieren</a>
+            @if ($simulate !== null)
+                <a class="button" href="{{ route('simulator', $simulate) }}">{{ $type === ReportType::Spy ? 'Angriff simulieren' : 'Nächsten Angriff simulieren' }}</a>
             @endif
             <a class="button secondary" href="{{ route('reports.index') }}">Alle Berichte</a>
             <form method="post" action="{{ route('reports.destroy', $recipient->id) }}">

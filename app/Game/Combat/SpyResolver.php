@@ -5,9 +5,7 @@ namespace App\Game\Combat;
 use App\Enums\MovementType;
 use App\Enums\Perspective;
 use App\Enums\ReportType;
-use App\Enums\Resource;
 use App\Enums\Unit;
-use App\Game\Economy;
 use App\Game\Garrison;
 use App\Game\Movements;
 use App\Game\TroopRules;
@@ -15,7 +13,7 @@ use App\Models\Movement;
 use App\Models\Village;
 use Carbon\CarbonImmutable;
 
-/** Späher erreichen ihr Ziel. */
+/** Späher ohne Begleitung erreichen ihr Ziel. */
 class SpyResolver
 {
     public function __construct(
@@ -24,6 +22,7 @@ class SpyResolver
         private readonly Garrison $garrison,
         private readonly Movements $movements,
         private readonly ReportWriter $reports,
+        private readonly Reconnaissance $reconnaissance,
     ) {}
 
     public function resolve(Movement $movement, Village $home, Village $target, CarbonImmutable $time): void
@@ -61,22 +60,13 @@ class SpyResolver
      */
     private function findings(Village $target, array $groups, float $share): array
     {
-        $found = ['resources' => [], 'troops' => []];
-        foreach (Resource::cases() as $resource) {
-            $found['resources'][$resource->value] = intdiv($target->{$resource->value}, Economy::MILLI);
-        }
+        $troops = [];
         foreach ($groups as $units) {
             foreach ($units as $unit => $amount) {
-                $found['troops'][$unit] = ($found['troops'][$unit] ?? 0) + $amount;
+                $troops[$unit] = ($troops[$unit] ?? 0) + $amount;
             }
         }
-        if ($share >= config('game.combat.spy.buildings')) {
-            $found['buildings'] = array_filter($target->levels());
-        }
-        if ($share >= config('game.combat.spy.troops_away')) {
-            $found['troops_away'] = $this->garrison->awayFrom($target->id);
-        }
 
-        return $found;
+        return [...$this->reconnaissance->explore($target, $share), 'troops' => $troops];
     }
 }

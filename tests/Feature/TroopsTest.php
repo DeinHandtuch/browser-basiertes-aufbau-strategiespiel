@@ -284,8 +284,6 @@ class TroopsTest extends TestCase
             'niemand' => ['attack', ['axeman' => 0, 'rider' => null], 'Wähle mindestens eine Einheit aus.'],
             'zu viele' => ['attack', ['axeman' => 11], 'So viele Truppen stehen hier nicht bereit.'],
             'nicht vorhanden' => ['attack', ['rider' => 1], 'So viele Truppen stehen hier nicht bereit.'],
-            'Spionage mit Kämpfern' => ['spy', ['scout' => 1, 'axeman' => 1], 'Nur Späher können spionieren.'],
-            'Angriff nur mit Spähern' => ['attack', ['scout' => 1], 'Späher allein können nicht angreifen. Wähle Spionage.'],
         ];
     }
 
@@ -307,6 +305,7 @@ class TroopsTest extends TestCase
         $target = $this->village(100, 101);
 
         $this->send($target, 'return', ['axeman' => 1])->assertSessionHasErrors('type');
+        $this->send($target, 'spy', ['axeman' => 1])->assertSessionHasErrors('type');
         $this->send($target, 'attack', ['axeman' => -1])->assertSessionHasErrors('units.axeman');
         $this->send($target, 'attack', ['drache' => 1])->assertSessionHasErrors('units');
         $this->post("/spiel/dorf/{$target->id}/senden/{$this->home->id}", ['type' => 'attack', 'units' => ['axeman' => 1]])->assertNotFound();
@@ -321,8 +320,8 @@ class TroopsTest extends TestCase
         $protected = $this->village(100, 101);
         $this->protect($protected->user, now()->addDay());
 
-        foreach (['attack' => ['axeman' => 1], 'spy' => ['scout' => 1]] as $type => $units) {
-            $this->assertRefused($this->send($protected, $type, $units), 'Dieser Spieler steht noch unter Anfängerschutz.');
+        foreach ([['axeman' => 1], ['scout' => 1]] as $units) {
+            $this->assertRefused($this->send($protected, 'attack', $units), 'Dieser Spieler steht noch unter Anfängerschutz.');
         }
         $this->send($protected, 'support', ['axeman' => 1])->assertSessionHasNoErrors();
 
@@ -353,7 +352,10 @@ class TroopsTest extends TestCase
         $this->home->forceFill(['name' => 'Räubernest'])->save();
         $target = $this->village(100, 110);
 
-        $this->send($target, 'spy', ['scout' => 5]);
+        // Nur Späher: Aus dem Angriff wird eine Spionage, von der niemand etwas merkt.
+        $this->get("/spiel/dorf/{$this->home->id}/senden/{$target->id}")->assertSee('Angreifen')->assertDontSee('Ausspionieren');
+        $this->send($target, 'attack', ['scout' => 5])->assertSessionHas('status', "Spionage unterwegs nach {$target->name}.");
+        $this->assertSame(MovementType::Spy, Movement::sole()->type);
         $this->actingAs($target->user)->get('/spiel')->assertOk()->assertDontSee('Räubernest');
 
         $this->actingAs($this->home->user);
