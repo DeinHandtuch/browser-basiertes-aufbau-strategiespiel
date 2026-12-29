@@ -4,7 +4,7 @@
     <div class="order">
         <div>
             <strong>{{ $order->unit->label() }}: {{ Format::number($order->completedAt($now)) }} von {{ Format::number($order->amount) }} fertig</strong>
-            <p>{{ $order->unit->building()->label() }} · alle fertig in <span data-countdown="{{ $order->finishes_at->getTimestampMs() - $now->getTimestampMs() }}" data-done="gleich" data-reload>{{ Format::duration($order->finishes_at->getTimestampMs() - $now->getTimestampMs()) }}</span></p>
+            <p>{{ $order->unit->building()->label() }} · {{ $order->starts_at->greaterThan($now) ? 'wartet, fertig in' : 'alle fertig in' }} <span data-countdown="{{ $order->finishes_at->getTimestampMs() - $now->getTimestampMs() }}" data-done="gleich" data-reload>{{ Format::duration($order->finishes_at->getTimestampMs() - $now->getTimestampMs()) }}</span></p>
         </div>
         <form method="post" action="{{ route('troops.cancel', [$village->id, $order->id]) }}">
             @csrf

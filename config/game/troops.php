@@ -8,9 +8,9 @@ return [
     // Jede Stufe über der nötigen multipliziert die Ausbildungszeit hiermit
     'training_factor' => 0.95,
 
-    // So viele Aufträge nimmt ein Ausbildungsgebäude an. Mit 1 bildet es immer
-    // nur eine Einheit aus, mit mehr warten weitere Aufträge dahinter.
-    'queue_size' => 1,
+    // So viele Aufträge nimmt ein Ausbildungsgebäude an. Sie laufen nacheinander:
+    // Der zweite beginnt, sobald der erste fertig ist.
+    'queue_size' => 2,
 
     // Anteil der Kosten, den ein Abbruch für noch nicht fertige Truppen
     // erstattet, in Prozent. Unter 100, damit niemand Rohstoffe vor

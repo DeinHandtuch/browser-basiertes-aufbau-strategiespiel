@@ -12,8 +12,7 @@
     ];
     $rows = collect($buildings)->keyBy(fn (array $row): string => $row['building']->value);
     $present = $troops ? collect(Unit::cases())->filter(fn (Unit $unit): bool => isset($troops[$unit->value]))->values() : null;
-    // Je Gebäude die Ausbildung, die gerade an der Reihe ist
-    $drills = $training->reverse()->keyBy(fn ($order): string => $order->unit->building()->value);
+    $drills = $training->groupBy(fn ($order): string => $order->unit->building()->value);
     $wallPath = 'M250 720H140L22 602V166L140 34H500L618 166V602L500 720H390';
 @endphp
 <section class="card scene-card">
@@ -52,10 +51,14 @@
                 $row = $rows[$key];
                 $building = $row['building'];
                 $level = $row['level'];
-                // Passt über das Gebäude: höchstens drei Zeiten. Die Listen unter der Zeichnung zeigen alle.
-                $drill = $drills->get($building->value);
-                $orders = $queue->where('building', $building)->take($drill ? 2 : 3)->values();
-                $drillLeft = $drill ? $drill->finishes_at->getTimestampMs() - $now->getTimestampMs() : 0;
+                $drilling = $drills->get($building->value, collect());
+                $drill = $drilling->first();
+                $orders = $queue->where('building', $building);
+                // Restzeiten von unten nach oben: erst Ausbildung, dann Ausbau, soweit das Bild reicht
+                $lowest = $drill ? -50 : -30;
+                $times = $drilling->map(fn ($order): array => ['plot-drill', $order])
+                    ->concat($orders->map(fn ($order): array => ['plot-work', $order]))
+                    ->take(intdiv($y + $lowest, 27) + 1);
                 $stage = max(1, (int) ceil(3 * $level / $building->maxLevel()));
             @endphp
             <a href="{{ route('village.building', [$village->id, $building]) }}" @class(['plot', 'empty' => $level === 0]) aria-label="{{ $building->label() }}, {{ $level > 0 ? "Stufe {$level}" : 'nicht gebaut' }}{{ $orders->isNotEmpty() ? ', wird ausgebaut' : '' }}{{ $drill ? ", bildet {$drill->unit->label()} aus" : '' }}">
@@ -85,23 +88,20 @@
                         <path d="M0-23v22M-15-12h30" stroke="#8b7a55" stroke-width="5" stroke-linecap="round"/>
                     @endif
                     @if ($drill)
-                        {{-- Zwei übende Figuren vor dem Gebäude, darüber die Restzeit --}}
+                        {{-- Übende Figuren vor dem Gebäude --}}
                         @foreach (in_array($drill->unit, [Unit::Ram, Unit::Governor], true) ? [0] : [-19, 19] as $side)
                             <g class="art" transform="translate({{ $side - 6 }} 13) scale({{ $side > 0 ? -.56 : .56 }} .56)"><g @class(['drill', 'second' => $side > 0])>@include('village.troop-art', ['unit' => $drill->unit])</g></g>
                         @endforeach
-                        <rect class="plot-drill" x="-74" y="-62" width="106" height="28" rx="14"/>
-                        <text class="plot-time" x="-21" y="-41" data-countdown="{{ $drillLeft }}" data-done="gleich" data-reload>{{ Format::duration($drillLeft) }}</text>
                     @endif
-                    @foreach ($orders as $order)
+                    @foreach ($times as [$kind, $order])
                         @php
-                            // Von unten nach oben, über der Ausbildung und neben der Stufe
-                            $place = $loop->index + ($drill ? 1 : 0);
-                            $shift = ! $drill && $place === 1 ? -21 : 0;
-                            $lift = 32 * $place + ($drill ? 36 : 0);
+                            $top = $lowest - 27 * $loop->index;
+                            // Neben der Stufe nach links rücken
+                            $shift = $top > -94 && $top < -35 ? -21 : 0;
                             $left = $order->finishes_at->getTimestampMs() - $now->getTimestampMs();
                         @endphp
-                        <rect class="plot-work" x="{{ $shift - 53 }}" y="{{ -30 - $lift }}" width="106" height="28" rx="14"/>
-                        <text class="plot-time" x="{{ $shift }}" y="{{ -9 - $lift }}" data-countdown="{{ $left }}" data-done="gleich" data-reload>{{ Format::duration($left) }}</text>
+                        <rect class="{{ $kind }}" x="{{ $shift - 53 }}" y="{{ $top }}" width="106" height="25" rx="12.5"/>
+                        <text class="plot-time" x="{{ $shift }}" y="{{ $top + 19 }}" data-countdown="{{ $left }}" data-done="gleich" data-reload>{{ Format::duration($left) }}</text>
                     @endforeach
                     <text class="plot-name" y="32">{{ $building->label() }}</text>
                 </g>

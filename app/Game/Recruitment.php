@@ -95,10 +95,10 @@ class Recruitment
      */
     private function busy(Building $building, Collection $queue): ?string
     {
-        $running = $queue->filter(fn (RecruitmentOrder $o): bool => $o->unit->building() === $building);
+        $running = $queue->filter(fn (RecruitmentOrder $o): bool => $o->unit->building() === $building)->count();
 
-        return $running->count() >= config('game.troops.queue_size')
-            ? "{$building->label()}: Hier läuft schon eine Ausbildung ({$running->first()->unit->label()})."
+        return $running >= config('game.troops.queue_size')
+            ? "{$building->label()}: Hier ".($running === 1 ? 'läuft schon ein Auftrag' : "laufen schon {$running} Aufträge").', mehr geht gerade nicht.'
             : null;
     }
 

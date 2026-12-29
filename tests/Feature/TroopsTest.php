@@ -136,7 +136,6 @@ class TroopsTest extends TestCase
     public function test_orders_in_one_building_run_one_after_another(): void
     {
         $this->home = $this->village(1, 1, ['barracks' => 1, 'stable' => 1, 'storage' => 10], $this->home->user);
-        config(['game.troops.queue_size' => 2]);
         $this->recruit('spearman', 10); // 60 Minuten
         $this->recruit('spearman', 1);
         $this->recruit('scout', 1);     // Stall arbeitet parallel
@@ -160,7 +159,6 @@ class TroopsTest extends TestCase
 
     public function test_population_counts_troops_wherever_they_are(): void
     {
-        config(['game.troops.queue_size' => 2]);
         $friend = $this->village(100, 101);
         $this->garrison(['spearman' => 100]);
         app(Garrison::class)->add($friend->id, $this->home->id, ['spearman' => 60]);
@@ -178,22 +176,27 @@ class TroopsTest extends TestCase
         $this->home = $this->village(1, 1, ['residence' => 1, 'storage' => 30, 'farm' => 20], $this->home->user);
         $this->home->forceFill(['wood' => 90_000_000, 'clay' => 90_000_000, 'iron' => 90_000_000])->save();
 
-        config(['game.troops.queue_size' => 2]);
         $this->recruit('governor', 1)->assertSessionHasNoErrors();
         $this->assertRefused($this->recruit('governor', 1), 'Dafür reichen Residenz oder Bauernhof nicht aus.');
     }
 
-    public function test_each_building_trains_one_unit_at_a_time(): void
+    public function test_each_building_takes_two_orders(): void
     {
         $this->home = $this->village(1, 1, ['barracks' => 3, 'stable' => 3, 'workshop' => 1, 'storage' => 10, 'farm' => 10], $this->home->user);
 
-        $this->recruit('spearman', 2)->assertSessionHasNoErrors();
+        $this->recruit('spearman', 2)->assertSessionHasNoErrors(); // bis 12:12
+        $this->recruit('axeman', 2)->assertSessionHasNoErrors();   // wartet dahinter
         foreach (['spearman', 'axeman', 'shieldbearer'] as $unit) {
-            $this->assertRefused($this->recruit($unit, 1), 'Kaserne: Hier läuft schon eine Ausbildung (Speerträger).');
+            $this->assertRefused($this->recruit($unit, 1), 'Kaserne: Hier laufen schon 2 Aufträge, mehr geht gerade nicht.');
         }
         $this->recruit('rider', 1)->assertSessionHasNoErrors();
-        $this->assertRefused($this->recruit('scout', 1), 'Stall: Hier läuft schon eine Ausbildung (Kavallerie).');
+        $this->recruit('scout', 1)->assertSessionHasNoErrors();
+        $this->assertRefused($this->recruit('scout', 1), 'Stall: Hier laufen schon 2 Aufträge, mehr geht gerade nicht.');
         $this->recruit('ram', 1)->assertSessionHasNoErrors();
+
+        // Die Dorfansicht zeigt jeden Auftrag mit seiner Zeit.
+        $page = $this->get("/spiel/dorf/{$this->home->id}")->assertOk()->assertSee('wartet, fertig in');
+        $this->assertSame(5, substr_count($page->getContent(), 'class="plot-drill"'));
 
         // Danach ist die Kaserne wieder frei.
         $this->advanceTo('2026-05-01 13:00:00');
@@ -207,7 +210,7 @@ class TroopsTest extends TestCase
         $this->get('/spiel')->assertDontSee('class="drill', false);
 
         $this->from($url)->post("/spiel/dorf/{$this->home->id}/rekrutieren", ['unit' => 'spearman', 'amount' => 2])->assertRedirect($url);
-        $this->get($url)->assertSee('0 von 2 fertig')->assertSee('Hier läuft schon eine Ausbildung');
+        $this->get($url)->assertSee('0 von 2 fertig')->assertSee('Ausbilden</button>', false);
         $this->get('/spiel')->assertSee('class="drill', false)->assertSee('Kaserne, Stufe 3, bildet Speerträger aus');
     }
 
@@ -265,7 +268,6 @@ class TroopsTest extends TestCase
 
     public function test_waiting_orders_move_up_after_a_cancellation(): void
     {
-        config(['game.troops.queue_size' => 2]);
         $this->recruit('shieldbearer', 6); // bis 13:00
         $this->recruit('shieldbearer', 3); // bis 13:30
         [$first, $second] = RecruitmentOrder::oldest('id')->get();
