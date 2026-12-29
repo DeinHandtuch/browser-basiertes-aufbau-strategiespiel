@@ -2,7 +2,6 @@
 
 namespace App\Moderation;
 
-use App\Enums\TribeRole;
 use App\Enums\UserRole;
 use App\Exceptions\GameRuleException;
 use App\Game\Trade\Market;
@@ -10,6 +9,7 @@ use App\Game\VillageAction;
 use App\Models\TribeMember;
 use App\Models\User;
 use App\Models\Village;
+use App\Social\Tribes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +20,7 @@ class AccountDeletion
     public function __construct(
         private readonly VillageAction $action,
         private readonly Market $market,
+        private readonly Tribes $tribes,
     ) {}
 
     public function delete(User $user): void
@@ -62,25 +63,10 @@ class AccountDeletion
         $user->delete();
     }
 
-    /** Ohne Anführung soll kein Stamm zurückbleiben: Der Rat oder das älteste Mitglied rückt nach. */
     private function leaveTribes(User $user): void
     {
         foreach (TribeMember::where('user_id', $user->id)->with('tribe')->orderBy('tribe_id')->get() as $me) {
-            $this->leave($me);
-        }
-    }
-
-    private function leave(TribeMember $me): void
-    {
-        $tribe = $me->tribe()->lockForUpdate()->first();
-        $me->delete();
-
-        $rest = $tribe->members()->orderBy('joined_at')->orderBy('id')->get();
-        if ($rest->isEmpty()) {
-            $tribe->delete();
-        } elseif ($rest->doesntContain('role', TribeRole::Leader)) {
-            $heir = $rest->firstWhere('role', TribeRole::Officer) ?? $rest->first();
-            $heir->forceFill(['role' => TribeRole::Leader])->save();
+            $this->tribes->depart($me);
         }
     }
 }

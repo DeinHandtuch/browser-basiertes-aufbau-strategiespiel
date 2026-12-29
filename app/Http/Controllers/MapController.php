@@ -88,7 +88,7 @@ class MapController extends Controller
             'own' => $village->user_id === $request->user()->id,
             'distance' => $village->is($home) ? null : WorldMap::distance($home->x, $home->y, $village->x, $village->y),
             'otherVillages' => $village->user instanceof User
-                ? $village->user->villages()->whereKeyNot($village->id)->orderBy('name')->get(['id', 'name', 'x', 'y'])
+                ? $village->user->villages()->whereKeyNot($village->id)->byName()->get(['id', 'name', 'x', 'y'])
                 : collect(),
         ]);
     }

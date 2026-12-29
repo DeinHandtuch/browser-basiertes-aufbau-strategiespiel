@@ -13,6 +13,7 @@ use App\Game\Worlds;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\VillageFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -224,5 +225,15 @@ class Village extends Model
         foreach (Resource::cases() as $resource) {
             $this->{$resource->value} = min($capacity, $this->{$resource->value} + $amounts[$resource->value] * Economy::MILLI);
         }
+    }
+
+    /**
+     * Nach Namen, wie man es erwartet: erst Zahlen der Größe nach (2 vor 10), dann das Alphabet.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeByName(Builder $query): void
+    {
+        $query->orderByRaw('natural_sort_key(villages.name)')->orderBy('villages.id');
     }
 }

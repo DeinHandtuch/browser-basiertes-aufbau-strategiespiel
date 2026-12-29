@@ -52,7 +52,7 @@ class VillageController extends Controller
 
         return view('village.overview', [
             'current' => $current,
-            'rows' => $this->view->overview($request->user()->villages()->with('buildings')->orderBy('name')->orderBy('id')->get(), CarbonImmutable::now()),
+            'rows' => $this->view->overview($request->user()->villages()->with('buildings')->byName()->get(), CarbonImmutable::now()),
         ]);
     }
 

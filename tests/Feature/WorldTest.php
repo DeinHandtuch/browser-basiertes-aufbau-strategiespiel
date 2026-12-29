@@ -71,6 +71,50 @@ class WorldTest extends TestCase
         return $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))->withSession(['auth.password_confirmed_at' => time()]);
     }
 
+    // --- Niederlage ---
+
+    public function test_defeated_players_can_leave_a_world_and_join_again(): void
+    {
+        $this->fast->forceFill(['is_open' => false])->save();
+        $heir = $this->village($this->slow)->user;
+        $loser = $this->village($this->slow)->user;
+        app(Tribes::class)->found($loser, 'Die Letzten', 'DL', null);
+        $tribe = Tribe::sole();
+        DB::table('tribe_members')->insert(['world_id' => $this->slow->id, 'tribe_id' => $tribe->id, 'user_id' => $heir->id, 'role' => 'member', 'joined_at' => now()]);
+        $path = "/welten/{$this->slow->id}";
+
+        // Mit Dorf gibt es nichts zu entscheiden, Fremde geht es nichts an.
+        $this->actingAs($loser)->get("{$path}/niederlage")->assertRedirect($path);
+        $this->post("{$path}/verlassen")->assertSessionHasErrors('game');
+        foreach (['neustart', 'verlassen'] as $action) {
+            $this->actingAs(User::factory()->create())->post("{$path}/{$action}")->assertNotFound();
+        }
+
+        Village::where('user_id', $loser->id)->update(['user_id' => $heir->id]);
+        $this->actingAs($loser)->get("{$path}/niederlage")->assertOk()->assertSee('kein Dorf mehr')->assertSee('Du verlässt auch den Stamm Die Letzten.');
+        $this->post("{$path}/verlassen")->assertRedirect('/')->assertSessionHasNoErrors();
+
+        // Der Stamm bekommt eine neue Anführung, und der Spieler zählt nicht mehr mit.
+        $this->assertSame([$heir->id => 'leader'], DB::table('tribe_members')->pluck('role', 'user_id')->all());
+        $this->assertSame(1, $this->slow->players()->count());
+        $this->get('/')->assertOk()->assertSee('Welt 1: beitreten')->assertDontSee('Deine Dörfer');
+
+        // Kein Aufruf führt ihn von selbst zurück, auch nicht als einzige offene Welt.
+        foreach (['/spiel', '/spiel/karte'] as $page) {
+            $this->get($page)->assertRedirect('/');
+        }
+        $this->get("{$path}/niederlage")->assertNotFound();
+        $this->assertSame(0, $loser->allVillages()->count());
+
+        // Auf Wunsch schon, außer die Welt ist inzwischen geschlossen.
+        $this->slow->forceFill(['is_open' => false])->save();
+        $this->post($path)->assertSessionHasErrors('game');
+        $this->slow->forceFill(['is_open' => true])->save();
+        $this->post($path)->assertRedirect('/spiel')->assertSessionHasNoErrors();
+        $this->get('/spiel')->assertOk()->assertSee("Dorf von {$loser->name}");
+        $this->assertSame(2, $this->slow->players()->count());
+    }
+
     // --- Beitreten und wechseln ---
 
     public function test_new_players_choose_and_get_one_village_per_world(): void
@@ -416,9 +460,9 @@ class WorldTest extends TestCase
 
         $this->actingAs($first)->post("/welten/{$this->fast->id}")->assertSessionHasNoErrors();
         $this->get('/')->assertSee('1 von 1')->assertDontSee('Voll</button>', false);
-        // Wer schon dabei ist, bekommt auch ohne Dorf wieder eines.
+        // Wer schon dabei ist, darf auch ohne Dorf neu anfangen.
         Village::where('user_id', $first->id)->delete();
-        $this->post("/welten/{$this->fast->id}")->assertSessionHasNoErrors();
+        $this->post("/welten/{$this->fast->id}/neustart")->assertSessionHasNoErrors();
         $this->assertSame(1, $first->allVillages()->count());
 
         $this->actingAs($second)->get('/')->assertSee('Voll</button>', false);

@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ConstructionController;
 use App\Http\Controllers\ContentReportController;
+use App\Http\Controllers\DefeatController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MapController;
@@ -106,6 +107,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/profilbild/{image}', [ProfileController::class, 'image'])->whereNumber('image')->name('profile.image');
         Route::get('/welten/{world}', [WorldController::class, 'show'])->whereNumber('world')->name('worlds.show');
         Route::post('/welten/{world}', [WorldController::class, 'enter'])->whereNumber('world')->name('worlds.enter');
+        Route::get('/welten/{world}/niederlage', [DefeatController::class, 'show'])->whereNumber('world')->name('defeat');
+        Route::post('/welten/{world}/neustart', [DefeatController::class, 'restart'])->whereNumber('world')->name('defeat.restart');
+        Route::post('/welten/{world}/verlassen', [DefeatController::class, 'leave'])->whereNumber('world')->name('defeat.leave');
     });
 
     Route::middleware(['verified', 'world:required'])->prefix('spiel')->group(function (): void {

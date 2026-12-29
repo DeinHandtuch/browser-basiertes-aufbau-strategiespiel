@@ -34,7 +34,7 @@ class RankingController extends Controller
             'victories' => $player->victories()->latest('won_at')->get(),
             'isBlocked' => $request->user()->hasBlocked($player),
             'rank' => $this->ranking->players()->where('id', $user)->first(),
-            'villages' => $player->villages()->orderByDesc('points')->orderBy('id')->get(['id', 'name', 'x', 'y', 'points']),
+            'villages' => $player->villages()->byName()->get(['id', 'name', 'x', 'y', 'points']),
             'canInvite' => $request->user()->id !== $user
                 && ($request->user()->membership()->first()?->role->canManage() ?? false)
                 && $player->membership?->tribe_id !== $request->user()->membership()->value('tribe_id'),

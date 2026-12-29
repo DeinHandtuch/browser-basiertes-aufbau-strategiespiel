@@ -3,11 +3,13 @@
 namespace App\Game;
 
 use App\Enums\Building;
+use App\Exceptions\DefeatedException;
 use App\Exceptions\GameRuleException;
 use App\Models\User;
 use App\Models\Village;
 use App\Models\World;
 use App\Models\WorldPlayer;
+use App\Social\Tribes;
 use Illuminate\Support\Facades\DB;
 
 class VillageFounder
@@ -21,19 +23,50 @@ class VillageFounder
 
     /**
      * Liefert das erste Dorf des Spielers in der aktuellen Welt und gründet es,
-     * falls er dort keines hat.
+     * falls er dort noch nie eines hatte.
+     *
+     * @param  bool  $restart  auch nach dem Verlust des letzten Dorfs neu gründen
+     *
+     * @throws DefeatedException wenn er sein letztes Dorf verloren hat
      */
-    public function ensureVillage(User $user): Village
+    public function ensureVillage(User $user, bool $restart = false): Village
     {
         return $user->villages()->oldest('id')->first()
-            ?? DB::transaction(function () use ($user): Village {
+            ?? DB::transaction(function () use ($user, $restart): Village {
                 // Sperrt den Spieler, damit zwei gleichzeitige Anfragen nicht
                 // zwei Startdörfer ergeben.
                 User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
                 // Mit Sperre lesen: zeigt auch Dörfer, die gerade erst entstanden sind.
-                return $user->villages()->oldest('id')->lockForUpdate()->first() ?? $this->foundFor($user);
+                $village = $user->villages()->oldest('id')->lockForUpdate()->first();
+                if ($village === null && ! $restart && $this->hasPlayed($user)) {
+                    throw new DefeatedException($this->worlds->id());
+                }
+
+                return $village ?? $this->foundFor($user);
             }, 3);
+    }
+
+    /** Spielt hier mit, vielleicht ohne Dorf. Wer die Welt verlassen hat, zählt nicht. */
+    public function hasPlayed(User $user): bool
+    {
+        return WorldPlayer::where('user_id', $user->id)->where('world_id', $this->worlds->id())->exists();
+    }
+
+    /** Verlässt die aktuelle Welt. Das geht nur ohne Dorf. */
+    public function leaveWorld(User $user, Tribes $tribes): void
+    {
+        DB::transaction(function () use ($user, $tribes): void {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($user->villages()->lockForUpdate()->exists()) {
+                throw new GameRuleException('Du hast in dieser Welt noch ein Dorf.');
+            }
+            $me = $user->membership()->first();
+            if ($me !== null) {
+                $tribes->depart($me);
+            }
+            WorldPlayer::where('user_id', $user->id)->where('world_id', $this->worlds->id())->update(['left_at' => now(), 'protected_until' => null]);
+        }, 3);
     }
 
     /** Startdorf mit Anfängerschutz, auch für Spieler, die ihr letztes Dorf verloren haben. */
@@ -43,9 +76,9 @@ class VillageFounder
 
         $protectedUntil = now()->addSeconds((int) round($this->worlds->current()->protection_hours * 3600));
         WorldPlayer::upsert(
-            [['world_id' => $this->worlds->id(), 'user_id' => $user->id, 'protected_until' => $protectedUntil, 'joined_at' => now()]],
+            [['world_id' => $this->worlds->id(), 'user_id' => $user->id, 'protected_until' => $protectedUntil, 'joined_at' => now(), 'left_at' => null]],
             ['user_id', 'world_id'],
-            ['protected_until'],
+            ['protected_until', 'left_at'],
         );
 
         return $this->found($user, "Dorf von {$user->name}", $this->startLevels());

@@ -115,6 +115,25 @@ class Tribes
         });
     }
 
+    /**
+     * Austritt ohne Rückfrage, wenn jemand sein Konto löscht oder die Welt verlässt.
+     * Ohne Anführung soll kein Stamm zurückbleiben: Der Rat oder das älteste
+     * Mitglied rückt nach. Setzt eine laufende Transaktion voraus.
+     */
+    public function depart(TribeMember $me): void
+    {
+        $tribe = $me->tribe()->lockForUpdate()->first();
+        $me->delete();
+
+        $rest = $tribe->members()->orderBy('joined_at')->orderBy('id')->get();
+        if ($rest->isEmpty()) {
+            $tribe->delete();
+        } elseif ($rest->doesntContain('role', TribeRole::Leader)) {
+            $heir = $rest->firstWhere('role', TribeRole::Officer) ?? $rest->first();
+            $heir->forceFill(['role' => TribeRole::Leader])->save();
+        }
+    }
+
     public function remove(User $user, int $memberUserId): void
     {
         $this->asManager($user, function (Tribe $tribe, TribeMember $me) use ($memberUserId): void {

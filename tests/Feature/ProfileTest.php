@@ -171,6 +171,18 @@ class ProfileTest extends TestCase
             ->assertSee('12 / 240')->assertDontSee('Fremddorf');
     }
 
+    public function test_villages_are_sorted_by_number_and_alphabet(): void
+    {
+        $this->user->allVillages()->delete();
+        $names = ['1 Burg', '2 Burg', '10 Burg', 'Adorf', 'Ärmelheim', 'berg 2', 'Berg 10', 'Zell'];
+        foreach ([5, 2, 7, 0, 3, 6, 1, 4] as $i) {
+            Village::factory()->withBuildings()->create(['user_id' => $this->user->id, 'name' => $names[$i], 'points' => 100 + $i * 7 % 5]);
+        }
+
+        $this->get('/spiel/doerfer')->assertOk()->assertViewHas('rows', fn ($rows): bool => $rows->pluck('village.name')->all() === $names);
+        $this->get("/spiel/spieler/{$this->user->id}")->assertOk()->assertViewHas('villages', fn ($villages): bool => $villages->pluck('name')->all() === $names);
+    }
+
     public function test_overview_needs_the_same_queries_for_many_villages(): void
     {
         $count = function (): int {

@@ -1,7 +1,7 @@
 @props(['village', 'route', 'extra' => []])
 {{-- Dorfname mit Pfeilen zum vorigen und nächsten Dorf. Die Pfeile bleiben auf derselben Art Seite. --}}
 @php
-    $villages = auth()->user()->villages()->orderBy('name')->orderBy('id')->get(['id', 'name']);
+    $villages = auth()->user()->villages()->byName()->get(['id', 'name']);
     $count = $villages->count();
     $at = (int) $villages->search(fn ($other): bool => $other->is($village));
     $previous = $villages[($at + $count - 1) % $count];

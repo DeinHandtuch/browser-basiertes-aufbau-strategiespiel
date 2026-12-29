@@ -20,6 +20,7 @@ use App\Models\ReportRecipient;
 use App\Models\User;
 use App\Models\Village;
 use App\Models\World;
+use App\Models\WorldPlayer;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -377,6 +378,7 @@ class CombatTest extends TestCase
         $this->post("/spiel/dorf/{$this->defender->id}/bauen", ['building' => 'farm', 'level' => 2])->assertSessionHasNoErrors();
         $this->launch(MovementType::Attack, ['spearman' => 3], '14:00:00', $this->defender, $friend);
         $loser = $this->defender->user;
+        WorldPlayer::insert(['world_id' => $this->defender->world_id, 'user_id' => $loser->id]);
 
         $this->launch(MovementType::Attack, ['axeman' => 100, 'governor' => 2], '12:00:05');
         $this->advanceTo('12:00:05');
@@ -397,8 +399,22 @@ class CombatTest extends TestCase
         $this->assertSame(0, Movement::where('home_village_id', $village->id)->where('status', OrderStatus::Active)->count());
         $this->assertSame(0, GameEvent::where('status', EventStatus::Pending)->count());
 
-        // Der Verlierer beginnt neu und ist wieder geschützt.
-        $this->actingAs($loser)->get('/spiel')->assertOk()->assertSee("Dorf von {$loser->name}")->assertSee('Anfängerschutz');
+        // Der Verlierer muss sich erst entscheiden. Beginnt er neu, ist er wieder geschützt.
+        $world = $village->world_id;
+        $this->actingAs($loser);
+        foreach (['/spiel', '/spiel/karte', '/spiel/berichte', "/spiel/dorf/{$village->id}"] as $page) {
+            $this->get($page)->assertRedirect("/welten/{$world}/niederlage");
+        }
+        $this->post("/welten/{$world}")->assertRedirect("/welten/{$world}/niederlage");
+        $this->assertSame(0, $loser->allVillages()->count());
+        $this->get("/welten/{$world}/niederlage")->assertOk()->assertSee('Game Over')->assertSee('Altheim')->assertSee($this->attacker->user->name);
+
+        $this->post("/welten/{$world}/neustart")->assertRedirect('/spiel');
+        $this->post("/welten/{$world}/neustart")->assertRedirect('/spiel');
+        $this->assertSame(1, $loser->allVillages()->count());
+        $this->post("/welten/{$world}/verlassen")->assertSessionHasErrors('game');
+        $this->get("/welten/{$world}/niederlage")->assertRedirect("/welten/{$world}");
+        $this->get('/spiel')->assertOk()->assertSee("Dorf von {$loser->name}")->assertSee('Anfängerschutz');
         $this->get("/spiel/dorf/{$village->id}")->assertNotFound();
         // Der Sieger kann zwischen seinen Dörfern wechseln.
         $this->actingAs($this->attacker->user)->get("/spiel/dorf/{$village->id}")->assertOk()->assertSee('Angreiferdorf')->assertSee('25 von 100');

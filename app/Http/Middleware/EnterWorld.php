@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Game\VillageFounder;
 use App\Game\Worlds;
 use App\Models\Village;
 use App\Models\World;
@@ -17,7 +18,7 @@ class EnterWorld
 {
     public const string KEY = 'world_id';
 
-    public function __construct(private readonly Worlds $worlds) {}
+    public function __construct(private readonly Worlds $worlds, private readonly VillageFounder $founder) {}
 
     /** @param  string|null  $need  "required": Ohne Welt geht es zur Auswahl. */
     public function handle(Request $request, Closure $next, ?string $need = null): Response
@@ -31,9 +32,14 @@ class EnterWorld
             $request->attributes->set('inWorld', $world !== null);
         } elseif (! $request->attributes->get('inWorld')) {
             return redirect()->route('home');
-        } elseif ($this->worlds->current()->isFinished() && ! $request->user()->villages()->exists()) {
-            // Dort lässt sich kein neues Dorf mehr gründen.
-            return redirect()->route('worlds.show', $this->worlds->id());
+        } elseif (! $request->user()->villages()->exists()) {
+            if ($this->worlds->current()->isFinished()) {
+                // Dort lässt sich kein neues Dorf mehr gründen.
+                return redirect()->route('worlds.show', $this->worlds->id());
+            }
+            if ($this->founder->hasPlayed($request->user())) {
+                return redirect()->route('defeat', $this->worlds->id());
+            }
         }
 
         return $next($request);
@@ -57,6 +63,11 @@ class EnterWorld
         $visited = $request->session()->get(self::KEY);
         if ($joined->isNotEmpty()) {
             return $joined->contains($visited) ? $visited : $joined->first();
+        }
+
+        // Wer eine Welt verlassen hat, tritt nur auf eigenen Wunsch wieder bei.
+        if (WorldPlayer::withoutGlobalScopes()->where('user_id', $userId)->exists()) {
+            return null;
         }
 
         // Neue Spieler müssen nichts auswählen, solange es nur eine Welt gibt.

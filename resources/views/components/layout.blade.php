@@ -20,7 +20,7 @@
     @endif
     @if ($playing)
         @php($player = auth()->user())
-        @php($mine = $player->villages()->orderBy('name')->orderBy('id')->get(['id', 'points']))
+        @php($mine = $player->villages()->byName()->get(['id', 'points']))
         @php($hotkeys = $player->hotkeys())
         <script src="/js/hotkeys.js?v={{ filemtime(public_path('js/hotkeys.js')) }}" defer></script>
     @endif
