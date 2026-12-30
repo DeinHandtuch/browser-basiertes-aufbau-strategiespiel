@@ -1,7 +1,11 @@
 @use(App\Support\Format)
 <x-layout title="Truppen senden" script>
-    <section class="card send">
+    <div class="village-head centered">
         <h1>Truppen senden</h1>
+        {{-- Das Ziel bleibt beim Wechseln gleich und steht selbst nicht zur Auswahl. --}}
+        <x-village-nav :village="$village" :except="$target->id" :url="fn ($other) => route('movements.create', [$other->id, $target->id])"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
+    </div>
+    <section class="card send">
         <p>Von {{ $village->name }} nach <a href="{{ route('map.village', $target->id) }}">{{ $target->name }}</a> ({{ $target->x }}|{{ $target->y }}), {{ Format::decimal($distance) }} Felder.</p>
 
         @if ($targetProtected)
@@ -24,9 +28,9 @@
                 <tbody>
                     @foreach ($units as $row)
                         <tr>
-                            <th scope="row"><label for="unit-{{ $row['unit']->value }}">{{ $row['unit']->label() }}</label>
+                            <th scope="row"><label for="unit-{{ $row['unit']->value }}"><x-unit-icon :unit="$row['unit']" />{{ $row['unit']->label() }}</label>
                                 @if ($row['available'] > 0)
-                                    <button class="linkbutton" type="button" data-fill="{{ $row['available'] }}" data-target="unit-{{ $row['unit']->value }}">alle {{ Format::number($row['available']) }}</button>
+                                    <button class="linkbutton" type="button" data-fill="{{ $row['available'] }}" data-toggle data-target="unit-{{ $row['unit']->value }}">alle {{ Format::number($row['available']) }}</button>
                                 @else
                                     <small>keine im Dorf</small>
                                 @endif

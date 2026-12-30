@@ -4,7 +4,7 @@
 <ul class="unit-list">
     @foreach (Unit::cases() as $unit)
         @if (($amounts[$unit->value] ?? 0) > 0)
-            <li><strong>{{ Format::number($amounts[$unit->value]) }}</strong> {{ $unit->label() }}</li>
+            <li><x-unit-icon :unit="$unit" /><strong>{{ Format::number($amounts[$unit->value]) }}</strong> {{ $unit->label() }}</li>
         @endif
     @endforeach
 </ul>

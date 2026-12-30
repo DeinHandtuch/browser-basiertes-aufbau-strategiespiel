@@ -603,3 +603,12 @@ tr.me > * { background: var(--me); }
 .live-notes { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; left: 1rem; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
 .live-notes a { padding: .75rem 1rem; border: 1px solid var(--good-line); border-radius: .5rem; background: var(--good); box-shadow: 0 .25rem 1rem rgb(0 0 0 / .3); color: inherit; font-weight: 600; pointer-events: auto; }
 .live-notes a.bad { border-color: var(--bad-line); background: var(--bad); color: var(--bad-ink); }
+
+/* Bildchen vor dem Namen einer Truppenart */
+.unit-icon { --ink: #1f2622; flex: none; width: 1.75rem; height: 1.75rem; margin: 0 .25rem 0 -.25rem; vertical-align: -.4rem; }
+.send td, .send thead th + th { padding-left: .5rem; }
+@media (max-width: 26rem) {
+    /* Neben dem Namen ist in den Tabellen kein Platz, dann überall darüber */
+    .send .unit-icon, .simulator form .unit-icon { display: block; }
+    .send .amount { width: 4.25rem; }
+}

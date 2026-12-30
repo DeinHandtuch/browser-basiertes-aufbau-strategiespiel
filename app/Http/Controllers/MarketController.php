@@ -54,6 +54,7 @@ class MarketController extends Controller
             ...$this->view->headline($village),
             'village' => $village,
             'target' => $target,
+            'ownVillages' => $request->user()->villages()->whereKeyNot($village->id)->byName()->get(['id', 'name', 'x', 'y']),
             'total' => $this->market->merchantsTotal($village),
             'free' => $this->market->merchantsFree($village, $now),
             'wanted' => $wanted,

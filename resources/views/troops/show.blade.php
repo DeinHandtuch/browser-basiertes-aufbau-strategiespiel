@@ -62,8 +62,8 @@
                             @foreach (App\Enums\Unit::cases() as $unit)
                                 @if ($count = $stationed['own'][$unit->value] ?? 0)
                                     <tr>
-                                        <th scope="row"><label for="disband-{{ $unit->value }}">{{ $unit->label() }}</label>
-                                            <button class="linkbutton" type="button" data-fill="{{ $count }}" data-target="disband-{{ $unit->value }}">alle {{ Format::number($count) }}</button></th>
+                                        <th scope="row"><label for="disband-{{ $unit->value }}"><x-unit-icon :unit="$unit" />{{ $unit->label() }}</label>
+                                            <button class="linkbutton" type="button" data-fill="{{ $count }}" data-toggle data-target="disband-{{ $unit->value }}">alle {{ Format::number($count) }}</button></th>
                                         <td><input class="amount" id="disband-{{ $unit->value }}" name="units[{{ $unit->value }}]" type="number" inputmode="numeric" min="0" max="{{ $count }}"></td>
                                     </tr>
                                 @endif

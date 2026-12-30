@@ -15,6 +15,14 @@ class CurrentVillage
 
     public function get(Request $request): Village
     {
+        // Karte und Simulator wechseln das Dorf mit ?dorf=ID, fremde IDs zählen nicht.
+        $wanted = $request->query('dorf');
+        if (is_string($wanted) && ctype_digit($wanted) && ($village = $request->user()->villages()->find($wanted)) !== null) {
+            $this->set($request, $village);
+
+            return $village;
+        }
+
         // Immer den Besitz prüfen: Das Dorf kann inzwischen erobert sein.
         return $request->user()->villages()->find($request->session()->get($this->key()))
             ?? $this->founder->ensureVillage($request->user());

@@ -2,7 +2,11 @@
 @use(App\Enums\Unit)
 @use(App\Support\Format)
 <x-layout title="Angriffssimulator" script>
-    <h1>Angriffssimulator</h1>
+    <div class="village-head centered">
+        <h1>Angriffssimulator</h1>
+        {{-- Was schon eingetragen ist, geht beim Wechseln mit. --}}
+        <x-village-nav :village="$village" :url="fn ($other) => route('simulator', array_filter(['dorf' => $other->id, 'a' => $attackers, 'd' => $defenders, 'wall' => $wall]))"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
+    </div>
     <div class="columns simulator">
         <form class="card" method="get" action="{{ route('simulator') }}#ergebnis">
             <p>Trage ein, wer angreift und wer verteidigt. Gerechnet wird genau wie im echten Kampf, es wird aber nichts losgeschickt.</p>
@@ -11,9 +15,9 @@
                 <tbody>
                     @foreach (Unit::cases() as $unit)
                         <tr>
-                            <th scope="row">{{ $unit->label() }}
+                            <th scope="row"><x-unit-icon :unit="$unit" />{{ $unit->label() }}
                                 @if (($available[$unit->value] ?? 0) > 0)
-                                    <button class="linkbutton" type="button" data-fill="{{ $available[$unit->value] }}" data-target="a-{{ $unit->value }}" aria-label="Alle {{ Format::number($available[$unit->value]) }} {{ $unit->label() }} aus {{ $village->name }} einsetzen">alle {{ Format::number($available[$unit->value]) }}</button>
+                                    <button class="linkbutton" type="button" data-fill="{{ $available[$unit->value] }}" data-toggle data-target="a-{{ $unit->value }}" aria-label="Alle {{ Format::number($available[$unit->value]) }} {{ $unit->label() }} aus {{ $village->name }} einsetzen">alle {{ Format::number($available[$unit->value]) }}</button>
                                 @endif
                             </th>
                             @foreach (['a' => $attackers, 'd' => $defenders] as $side => $amounts)
@@ -29,7 +33,7 @@
                 </tbody>
             </table>
             @if ($available)
-                <p class="hint">„alle“ setzt die Truppen ein, die gerade in {{ $village->name }} stehen.</p>
+                <p class="hint">„alle“ setzt die Truppen ein, die gerade in {{ $village->name }} stehen. Ein zweiter Klick nimmt sie wieder heraus.</p>
             @endif
             <div class="actions">
                 <button class="button" type="submit">Berechnen</button>
@@ -68,7 +72,7 @@
                     <thead><tr><th scope="col">Einheit</th><th scope="col">Zum Sieg</th><th scope="col">Höchstens 10 % Verluste</th></tr></thead>
                     <tbody>
                         @foreach ($result['needed'] as $unit => $needed)
-                            <tr><th scope="row">{{ Unit::from($unit)->label() }}</th><td>{{ Format::number($needed['win']) }}</td><td>{{ Format::number($needed['cheap']) }}</td></tr>
+                            <tr><th scope="row"><x-unit-icon :unit="Unit::from($unit)" />{{ Unit::from($unit)->label() }}</th><td>{{ Format::number($needed['win']) }}</td><td>{{ Format::number($needed['cheap']) }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>

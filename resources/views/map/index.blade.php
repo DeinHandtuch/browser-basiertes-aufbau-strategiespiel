@@ -1,5 +1,8 @@
 <x-layout title="Karte" script="map">
-    <h1>Karte</h1>
+    <div class="village-head centered">
+        <h1>Karte</h1>
+        <x-village-nav :village="$home" :url="fn ($other) => route('map', ['dorf' => $other->id])"><a class="name" href="{{ route('village.show', $home->id) }}" title="Zurück ins Dorf">{{ $home->name }}</a></x-village-nav>
+    </div>
 
     <div class="map-page" id="karte" data-map data-x="{{ $x }}" data-y="{{ $y }}" data-max="{{ $max }}" data-villages="{{ route('map.villages') }}" data-nearby="{{ route('map.nearby') }}" data-village="{{ url('/spiel/karte/dorf') }}">
         <section class="card map-card" aria-label="Kartenausschnitt">

@@ -9,7 +9,7 @@
             @foreach (Unit::cases() as $unit)
                 @if (($amounts[$unit->value] ?? 0) > 0)
                     <tr>
-                        <th scope="row">{{ $unit->label() }}</th>
+                        <th scope="row"><x-unit-icon :unit="$unit" />{{ $unit->label() }}</th>
                         <td>{{ Format::number($amounts[$unit->value]) }}</td>
                         <td>{{ Format::number($lost[$unit->value] ?? 0) }}</td>
                     </tr>

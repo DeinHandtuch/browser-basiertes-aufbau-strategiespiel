@@ -81,6 +81,18 @@
                     <h2>Rohstoffe senden</h2>
                     <form method="post" action="{{ route('market.send', $village->id) }}">
                         @csrf
+                        @if ($ownVillages->isNotEmpty())
+                            {{-- Füllt nur die Koordinaten aus, ohne JavaScript bleibt es deshalb verborgen. --}}
+                            <div class="field" data-destinations hidden>
+                                <label for="own-village">Eigenes Dorf</label>
+                                <select id="own-village" autocomplete="off">
+                                    <option value="">– auswählen oder unten eintragen –</option>
+                                    @foreach ($ownVillages as $own)
+                                        <option value="{{ $own->x }}|{{ $own->y }}">{{ $own->name }} ({{ $own->x }}|{{ $own->y }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                         <div class="field-row">
                             <x-field name="x" label="Ziel X" type="number" inputmode="numeric" min="0" :value="$target?->x" required />
                             <x-field name="y" label="Ziel Y" type="number" inputmode="numeric" min="0" :value="$target?->y" required />

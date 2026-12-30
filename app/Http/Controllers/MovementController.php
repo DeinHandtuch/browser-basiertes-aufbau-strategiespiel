@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MovementType;
 use App\Enums\Unit;
+use App\Game\CurrentVillage;
 use App\Game\Events\EventProcessor;
 use App\Game\Garrison;
 use App\Game\Movements;
@@ -25,6 +26,7 @@ class MovementController extends Controller
     public function __construct(
         private readonly VillageAction $action,
         private readonly Movements $movements,
+        private readonly CurrentVillage $current,
     ) {}
 
     public function create(Request $request, int $village, int $target, Garrison $garrison, Recruitment $recruitment, TroopRules $rules, EventProcessor $events): View
@@ -33,6 +35,7 @@ class MovementController extends Controller
         $village = $request->user()->villages()->findOrFail($village);
         $target = Village::with('user:id,name')->where('world_id', $village->world_id)->findOrFail($target, ['id', 'user_id', 'name', 'x', 'y']);
         abort_if($target->is($village), 404);
+        $this->current->set($request, $village);
 
         $available = $garrison->at($village->id, $village->id);
         foreach ($recruitment->queue($village) as $order) {

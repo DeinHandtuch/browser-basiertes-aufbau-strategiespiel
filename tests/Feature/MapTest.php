@@ -131,6 +131,6 @@ class MapTest extends TestCase
 
         $this->get('/spiel/karte')->assertOk();
 
-        $this->assertLessThan(24, count($this->app['db']->getQueryLog()));
+        $this->assertLessThan(25, count($this->app['db']->getQueryLog()));
     }
 }

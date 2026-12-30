@@ -58,14 +58,14 @@ update();
 setInterval(update, 1000);
 document.addEventListener('live', update);
 
-// "max."- und "alle"-Knöpfe füllen das Zahlenfeld.
+// "max."- und "alle"-Knöpfe füllen das Zahlenfeld, "alle" leert es beim zweiten Klick wieder.
 document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-fill]');
     if (!button) {
         return;
     }
     const input = button.dataset.target ? document.getElementById(button.dataset.target) : button.form.querySelector('.amount');
-    input.value = button.dataset.fill;
+    input.value = 'toggle' in button.dataset && input.value === button.dataset.fill ? '' : button.dataset.fill;
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
@@ -89,6 +89,27 @@ function showCosts(input) {
 }
 document.addEventListener('input', (event) => showCosts(event.target));
 document.querySelectorAll('[data-costs] .amount').forEach(showCosts);
+
+// Rohstoffe senden: Ein eigenes Dorf aus der Liste trägt seine Koordinaten ein.
+const destinations = document.querySelector('[data-destinations]');
+if (destinations) {
+    const select = destinations.querySelector('select');
+    const { x, y } = select.form.elements;
+    // Passen die Koordinaten zu keinem eigenen Dorf, steht die Liste auf "auswählen".
+    const showDestination = () => {
+        select.value = `${Number(x.value)}|${Number(y.value)}`;
+        if (x.value === '' || y.value === '' || select.selectedIndex < 0) {
+            select.value = '';
+        }
+    };
+    select.addEventListener('change', () => {
+        [x.value, y.value] = select.value ? select.value.split('|') : ['', ''];
+    });
+    x.addEventListener('input', showDestination);
+    y.addEventListener('input', showDestination);
+    destinations.hidden = false;
+    showDestination();
+}
 
 // Beim Losschicken bestimmt die langsamste gewählte Einheit die Laufzeit.
 const travelTotal = document.querySelector('[data-travel-total]');
