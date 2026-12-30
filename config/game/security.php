@@ -8,6 +8,8 @@ return [
     'limits' => [
         // Alle Seitenaufrufe pro Minute, je Spieler (sonst je Adresse)
         'requests_per_minute' => 120,
+        // Nachfragen offener Seiten nach Neuem, zählen nicht zu den Seitenaufrufen
+        'live_per_minute' => 120,
         // Fehlgeschlagene Anmeldungen pro Minute, je E-Mail und Adresse
         'login_attempts' => 5,
         // Alle Anmeldeversuche pro Minute, je Adresse

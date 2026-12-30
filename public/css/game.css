@@ -253,8 +253,8 @@ details summary { min-height: 2.75rem; padding: .5rem 0; color: var(--link); cur
 .reports { margin: 0; padding: 0; list-style: none; }
 .reports li + li { border-top: 1px solid var(--line); }
 .reports li { display: flex; }
-.reports .pick { display: flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; min-height: 2.75rem; }
-.reports .pick input, .report-actions input { width: 1.2rem; height: 1.2rem; accent-color: var(--clay); }
+.pick { display: flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; min-height: 2.75rem; }
+.pick input, .report-actions input { width: 1.2rem; height: 1.2rem; accent-color: var(--clay); }
 .report-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; padding-left: .75rem; }
 .report-actions .check { margin: 0; }
 .report-actions .check[hidden] { display: none; }
@@ -286,7 +286,7 @@ details summary { min-height: 2.75rem; padding: .5rem 0; color: var(--link); cur
 .items { margin: 0; padding: 0; list-style: none; }
 .items > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .items > li:first-child { border-top: 0; }
-.items > li > div:first-child { flex: 1 1 12rem; min-width: 0; }
+.items > li > div:first-of-type { flex: 1 1 12rem; min-width: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .tabs a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--surface); }
 .tabs a[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 600; text-decoration: none; }
@@ -596,3 +596,10 @@ tr.me > * { background: var(--me); }
 
 /* Spielleitung: Profil bereinigen */
 .clear-profile { margin: .5rem 0 1rem; }
+
+/* Austauschbare Teile ohne eigenen Kasten, leer nehmen sie keinen Platz ein */
+.live { display: contents; }
+.live > * { min-width: 0; }
+.live-notes { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; left: 1rem; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
+.live-notes a { padding: .75rem 1rem; border: 1px solid var(--good-line); border-radius: .5rem; background: var(--good); box-shadow: 0 .25rem 1rem rgb(0 0 0 / .3); color: inherit; font-weight: 600; pointer-events: auto; }
+.live-notes a.bad { border-color: var(--bad-line); background: var(--bad); color: var(--bad-ink); }

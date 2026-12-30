@@ -12,11 +12,12 @@ function formatDuration(ms) {
 }
 
 function update() {
-    const elapsed = Math.max(0, Date.now() - loadedAt);
+    // live.js fügt später Teile ein, die einen eigenen Anfang haben.
+    const elapsedFor = (element) => Math.max(0, Date.now() - Number(element.dataset.since ?? loadedAt));
 
     for (const element of document.querySelectorAll('[data-resource]')) {
         const { milli, perHour, capacity } = element.dataset;
-        const amount = Math.floor(Math.min(Number(capacity), Number(milli) / 1000 + Number(perHour) * elapsed / 3600000));
+        const amount = Math.floor(Math.min(Number(capacity), Number(milli) / 1000 + Number(perHour) * elapsedFor(element) / 3600000));
 
         const count = element.querySelector('[data-amount]');
         if (count) {
@@ -27,7 +28,7 @@ function update() {
     }
 
     for (const element of document.querySelectorAll('[data-countdown]')) {
-        const remaining = Number(element.dataset.countdown) - elapsed;
+        const remaining = Number(element.dataset.countdown) - elapsedFor(element);
         element.textContent = remaining > 0 ? (element.dataset.prefix ?? '') + formatDuration(remaining) : element.dataset.done;
 
         // Etwas ist fertig: neuen Stand holen. Kurz warten, damit der Server soweit ist.
@@ -38,7 +39,7 @@ function update() {
     }
 
     for (const button of document.querySelectorAll('[data-enable-after]')) {
-        button.disabled = elapsed < Number(button.dataset.enableAfter);
+        button.disabled = elapsedFor(button) < Number(button.dataset.enableAfter);
     }
 }
 
@@ -55,6 +56,7 @@ if (scene) {
 
 update();
 setInterval(update, 1000);
+document.addEventListener('live', update);
 
 // "max."- und "alle"-Knöpfe füllen das Zahlenfeld.
 document.addEventListener('click', (event) => {

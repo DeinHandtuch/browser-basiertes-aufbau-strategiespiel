@@ -20,6 +20,7 @@ use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\DefeatController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\LiveController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\MessageController;
@@ -83,13 +84,16 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/spieler/{user}/umbenennen', [PlayerController::class, 'rename'])->name('admin.rename');
         Route::post('/spieler/{user}/profil/{world}/leeren', [PlayerController::class, 'clearProfile'])->whereNumber('world')->name('admin.profile.clear');
         Route::get('/meldungen', [CaseController::class, 'reports'])->name('admin.reports');
+        Route::post('/meldungen/loeschen', [CaseController::class, 'destroy'])->middleware('role:admin')->name('admin.reports.destroy');
         Route::post('/meldungen/{report}/erledigt', [CaseController::class, 'handle'])->name('admin.reports.handle');
         Route::post('/meldungen/{report}/loeschen', [CaseController::class, 'remove'])->name('admin.reports.remove');
         Route::get('/mehrfachkonten', [CaseController::class, 'flags'])->name('admin.flags');
         Route::post('/mehrfachkonten/{flag}', [CaseController::class, 'decide'])->name('admin.flags.decide');
 
         Route::middleware('role:admin')->group(function (): void {
-            Route::get('/zugriffe', AccessController::class)->name('admin.access');
+            Route::post('/protokoll/loeschen', [DashboardController::class, 'destroyLog'])->name('admin.log.destroy');
+            Route::get('/zugriffe', [AccessController::class, 'index'])->name('admin.access');
+            Route::post('/zugriffe/loeschen', [AccessController::class, 'destroy'])->name('admin.access.destroy');
             Route::get('/welten', [AdminWorldController::class, 'index'])->name('admin.worlds');
             Route::post('/welten', [AdminWorldController::class, 'store'])->name('admin.worlds.store');
             Route::post('/welten/{world}', [AdminWorldController::class, 'update'])->whereNumber('world')->name('admin.worlds.update');
@@ -115,6 +119,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware(['verified', 'world:required'])->prefix('spiel')->group(function (): void {
         Route::get('/', [VillageController::class, 'index'])->name('game');
+        Route::get('/neues', LiveController::class)->withoutMiddleware('throttle:general')->middleware('throttle:live')->name('live');
         Route::get('/doerfer', [VillageController::class, 'overview'])->name('villages');
         Route::post('/testdorf', TestVillageController::class)->middleware(['role:admin', 'throttle:write'])->name('villages.test');
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile');

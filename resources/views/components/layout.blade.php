@@ -22,10 +22,12 @@
         @php($player = auth()->user())
         @php($mine = $player->villages()->byName()->get(['id', 'points']))
         @php($hotkeys = $player->hotkeys())
+        @php($liveNews = app(App\Game\LiveNews::class)->for($player))
+        <script src="/js/live.js?v={{ filemtime(public_path('js/live.js')) }}" defer></script>
         <script src="/js/hotkeys.js?v={{ filemtime(public_path('js/hotkeys.js')) }}" defer></script>
     @endif
 </head>
-<body @if ($playing) data-hotkeys="{{ json_encode(App\Support\HotkeyTargets::for($hotkeys, $mine->modelKeys(), app(App\Game\CurrentVillage::class)->rememberedId(request()))) }}" @endif>
+<body @if ($playing) data-hotkeys="{{ json_encode(App\Support\HotkeyTargets::for($hotkeys, $mine->modelKeys(), app(App\Game\CurrentVillage::class)->rememberedId(request()))) }}" data-news="{{ json_encode($liveNews) }}" data-news-url="{{ route('live') }}" data-news-seconds="{{ config('game.live.seconds') }}" data-messages-url="{{ route('messages') }}" data-reports-url="{{ route('reports.index') }}" @endif>
     <header class="topbar">
         <a class="brand" href="{{ route('home') }}">
             <img src="/img/logo.svg" alt="" width="32" height="32">
@@ -59,15 +61,15 @@
         @endunless
     </header>
     @if ($playing)
-        <nav class="gamenav" aria-label="Spiel">
+        <nav class="gamenav" aria-label="Spiel" data-live="nav">
             @foreach ([
                 ['game', 'Dorf', ['game', 'village.*', 'villages', 'market', 'market.*'], 0],
                 ['troops', 'Truppen', ['troops', 'troops.*', 'movements.*'], 0],
                 ['simulator', 'Simulator', ['simulator'], 0],
                 ['map', 'Karte', ['map', 'map.*'], 0],
-                ['reports.index', 'Berichte', ['reports.*'], $player->unreadReports()],
-                ['messages', 'Post', ['messages', 'messages.*'], $player->unreadMessages()],
-                ['tribe', 'Stamm', ['tribe', 'tribe.*', 'forum', 'forum.*'], $player->tribeNews()],
+                ['reports.index', 'Berichte', ['reports.*'], $liveNews['reports']],
+                ['messages', 'Post', ['messages', 'messages.*'], $liveNews['messages']],
+                ['tribe', 'Stamm', ['tribe', 'tribe.*', 'forum', 'forum.*'], $liveNews['tribe']],
                 ['ranking', 'Rangliste', ['ranking', 'ranking.*', 'player', 'profile'], 0],
             ] as [$route, $label, $patterns, $news])
                 <a href="{{ route($route) }}" @if ($key = $hotkeys[['game' => 'village'][$route] ?? $route] ?? '') title="Taste {{ mb_strtoupper($key) }}" @endif @if (request()->routeIs(...$patterns)) aria-current="page" @endif>{{ $label }}@if ($news) <span class="badge">{{ $news }}<span class="sr-only"> neu</span></span>@endif @if ($route === 'ranking')<small>{{ App\Support\Format::number((int) $mine->sum('points')) }}<span class="sr-only"> Punkte</span></small>@endif</a>
@@ -97,6 +99,7 @@
         @if ($playing)<x-goal-news :world="app(App\Game\Worlds::class)->current()" />@endif
         {{ $slot }}
     </main>
+    @if ($playing)<div class="live-notes" id="live-notes" role="status"></div>@endif
     <footer class="footer">@if ($playing)<a href="{{ route('worlds.show', app(App\Game\Worlds::class)->id()) }}">Weltinfos</a> @endif @if (! $bare && auth()->check())<a href="{{ route('announcements') }}">Rundmeldungen</a> @endif<a href="{{ route('imprint') }}">Impressum</a> <a href="{{ route('privacy') }}">Datenschutz</a></footer>
 </body>
 </html>

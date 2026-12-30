@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Enums\Resource;
 use App\Models\BuildOrder;
 use App\Models\Movement;
+use App\Models\TradeTransport;
 use App\Models\Village;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -69,10 +70,11 @@ class VillageView
         $troops = $this->garrison->belongingToEach($ids);
         $orders = BuildOrder::whereIn('village_id', $ids)->where('status', OrderStatus::Active)->oldest('id')->get()->groupBy('village_id');
         $attacks = $this->attacksOn($ids);
+        $transports = $this->transportsTo($ids)->groupBy('target_village_id');
 
         return $villages->toBase()->map(fn (Village $village): array => [
             'village' => $village,
-            ...$this->resources($village, $now),
+            ...$this->resources($village, $now, $transports->get($village->id) ?? new Collection),
             'population' => $this->garrison->populationUsed($village, $orders->get($village->id) ?? [], $troops[$village->id] ?? []),
             'populationCapacity' => $this->troops->populationCapacity($village->level(Building::Farm)),
             'building' => $orders->get($village->id)?->map(fn (BuildOrder $order): string => "{$order->building->label()} {$order->target_level}")->implode(', '),
@@ -80,14 +82,30 @@ class VillageView
         ]);
     }
 
-    /** @return array{resources: list<array<string, mixed>>, capacity: int} */
-    public function resources(Village $village, CarbonImmutable $now): array
+    /**
+     * Händler, die noch auf dem Weg zu diesen Dörfern sind.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, TradeTransport>
+     */
+    private function transportsTo(array $ids): Collection
     {
+        return TradeTransport::whereIn('target_village_id', $ids)->where('status', OrderStatus::Active)
+            ->orderBy('arrives_at')->orderBy('id')->get()->toBase();
+    }
+
+    /**
+     * @param  Collection<int, TradeTransport>|null  $transports  Lieferungen hierher, falls schon geladen
+     * @return array{resources: list<array<string, mixed>>, capacity: int}
+     */
+    public function resources(Village $village, CarbonImmutable $now, ?Collection $transports = null): array
+    {
+        $transports ??= $this->transportsTo([$village->id]);
         $storage = $village->level(Building::Storage);
 
         return [
             'capacity' => $this->economy->storageCapacity($storage),
-            'resources' => array_map(function (Resource $resource) use ($village, $now, $storage): array {
+            'resources' => array_map(function (Resource $resource) use ($village, $now, $storage, $transports): array {
                 $level = $village->level($resource->producer());
                 $stock = $village->stockAt($resource, $now);
 
@@ -96,7 +114,10 @@ class VillageView
                     'label' => $resource->label(),
                     'milli' => $stock,
                     'perHour' => $this->economy->effectivePerHour($level),
-                    'msUntilFull' => $this->economy->msUntilFull($stock, $level, $storage),
+                    'msUntilFull' => $this->economy->msUntilFull($stock, $level, $storage, array_values($transports->map(fn (TradeTransport $transport): array => [
+                        'ms' => $transport->arrives_at->getTimestampMs() - $now->getTimestampMs(),
+                        'amount' => $transport->goods()[$resource->value],
+                    ])->all())),
                 ];
             }, Resource::cases()),
         ];

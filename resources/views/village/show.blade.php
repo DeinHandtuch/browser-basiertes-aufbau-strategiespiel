@@ -3,7 +3,7 @@
 <x-layout :title="$village->name" script>
     <div class="village-head">
         <x-village-nav :village="$village" route="village.show"><h1>{{ $village->name }}</h1></x-village-nav>
-        <p><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
+        <p data-live="head"><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />
@@ -42,7 +42,7 @@
 
         <section class="card">
             <h2>Produktion</h2>
-            <table>
+            <table data-live="production">
                 <thead><tr><th scope="col">Rohstoff</th><th scope="col">Pro Stunde</th><th scope="col">Lager voll in</th></tr></thead>
                 <tbody>
                     @foreach ($resources as $resource)
@@ -65,7 +65,7 @@
                 <summary>Dorf umbenennen</summary>
                 <form method="post" action="{{ route('village.rename', $village->id) }}">
                     @csrf
-                    <x-field name="name" label="Neuer Name" :value="$village->name" maxlength="40" required />
+                    <x-field name="name" label="Neuer Name" hint="3 bis 40 Zeichen, auch Sonderzeichen und Emojis" :value="$village->name" maxlength="40" required />
                     <button class="button" type="submit">Speichern</button>
                 </form>
             </details>

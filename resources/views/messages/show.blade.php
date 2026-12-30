@@ -11,7 +11,7 @@
                 <button class="button" type="submit">Antworten</button>
             </form>
         </section>
-        <section class="card">
+        <section class="card" data-live="messages">
             @foreach ($messages as $message)
                 <article @class(['post', 'own' => $message->user_id === auth()->id()])>
                     <header><strong><x-player :user="$message->user" /></strong><small><x-when :time="$message->created_at" /></small></header>

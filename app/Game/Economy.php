@@ -73,10 +73,27 @@ final readonly class Economy
         return min($capacity, $milli + intdiv($product, 360_000));
     }
 
-    /** Millisekunden, bis das Lager voll ist; null, wenn nichts produziert wird. */
-    public function msUntilFull(int $milli, int $mineLevel, int $storageLevel): ?int
+    /**
+     * Millisekunden, bis das Lager voll ist; null, wenn es so nie voll wird.
+     *
+     * @param  list<array{ms: int, amount: int}>  $deliveries  was noch unterwegs ist, nach Ankunft sortiert, in ganzen Einheiten
+     */
+    public function msUntilFull(int $milli, int $mineLevel, int $storageLevel, array $deliveries = []): ?int
     {
-        return $this->msUntil($milli, $this->storageCapacity($storageLevel) * self::MILLI, $mineLevel);
+        $capacity = $this->storageCapacity($storageLevel) * self::MILLI;
+        $passed = 0;
+        foreach ($deliveries as $delivery) {
+            $wait = max(0, $delivery['ms'] - $passed);
+            $full = $this->msUntil($milli, $capacity, $mineLevel);
+            if ($full !== null && $full <= $wait) {
+                return $passed + $full;
+            }
+            $milli = $this->stockAfter($milli, $mineLevel, $storageLevel, $wait) + $delivery['amount'] * self::MILLI;
+            $passed += $wait;
+        }
+        $full = $this->msUntil($milli, $capacity, $mineLevel);
+
+        return $full === null ? null : $passed + $full;
     }
 
     /** Millisekunden, bis der Zielbestand erreicht ist (ohne Lagergrenze). */

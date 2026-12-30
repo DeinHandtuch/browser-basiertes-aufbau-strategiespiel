@@ -82,6 +82,12 @@ Beim Anlegen einer Welt wählst du ein Ziel. Es steht danach fest. Welten ohne Z
 - Dort lassen sich auch Text und Bild eines Spielerprofils entfernen. Profilbilder liegen in der Datenbank, Grenzen stehen in `config/game/social.php`.
 - *Verwaltung > Rundmeldungen* (nur Admins): Alle Spieler sehen die Meldung oben auf der Seite, bis sie auf „Verstanden“ klicken.
 
+## Neues ohne Neuladen
+
+- Offene Spielseiten fragen alle 3 Sekunden nach Nachrichten, Berichten, Angriffen und Lieferungen und tauschen nur die betroffenen Stellen aus. Der Abstand steht in `config/game/live.php`.
+- Der Browser-Teil steht in `public/js/live.js`, die Antwort des Servers in `app/Game/LiveNews.php`. Austauschbare Stellen tragen in den Vorlagen `data-live`.
+- Meldungen, Protokoll und Zugriffe können Admins in der Verwaltung ankreuzen und löschen.
+
 ## Zugriffe und Besucher
 
 - *Verwaltung > Zugriffe* (nur Admins): IP-Adresse und Browser der Spieler, je Tag ein Eintrag, 30 Tage lang.

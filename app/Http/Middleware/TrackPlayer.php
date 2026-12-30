@@ -38,7 +38,8 @@ class TrackPlayer
         }
 
         // Höchstens alle fünf Minuten schreiben, um die Datenbank zu schonen.
-        if ($user->last_active_at === null || $user->last_active_at->lt(now()->subMinutes(5))) {
+        // Eine offene Seite, die von selbst nachfragt, ist noch kein aktiver Spieler.
+        if (! $request->routeIs('live') && ($user->last_active_at === null || $user->last_active_at->lt(now()->subMinutes(5)))) {
             $user->newQuery()->whereKey($user->getKey())->toBase()->update(['last_active_at' => now()]);
             $this->logins->record($user, $request);
         }

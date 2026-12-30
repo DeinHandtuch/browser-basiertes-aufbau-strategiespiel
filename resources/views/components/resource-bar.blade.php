@@ -1,7 +1,7 @@
 @props(['resources', 'capacity'])
 @use(App\Support\Format)
 {{-- Die Zahlen laufen per JavaScript weiter. Verbindlich ist immer der Server. --}}
-<section class="resources" aria-label="Rohstoffe">
+<section class="resources" data-live="resources" aria-label="Rohstoffe">
     @foreach ($resources as $resource)
         <div class="resource" tabindex="0" aria-describedby="tip-{{ $resource['key'] }}" data-resource data-milli="{{ $resource['milli'] }}" data-per-hour="{{ $resource['perHour'] }}" data-capacity="{{ $capacity }}">
             <img src="/img/{{ $resource['key'] }}.svg" alt="" width="28" height="28">

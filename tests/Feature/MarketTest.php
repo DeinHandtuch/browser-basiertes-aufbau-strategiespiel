@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Game\Combat\Conquest;
 use App\Game\Events\EventProcessor;
 use App\Game\Trade\Market;
+use App\Game\VillageView;
 use App\Models\GameEvent;
 use App\Models\MarketOffer;
 use App\Models\TradeTransport;
@@ -87,6 +88,25 @@ class MarketTest extends TestCase
 
         $this->advance('14:00:00');
         $this->assertSame(5, $this->free($this->seller));
+    }
+
+    public function test_goods_under_way_count_for_the_time_until_the_storage_is_full(): void
+    {
+        config(['game.economy.production.base' => 60]);
+        $this->buyer->setLevel(Building::Woodcutter, 1);
+        $this->buyer->save();
+        $full = fn (): ?int => collect(app(VillageView::class)->resources($this->buyer->fresh(), CarbonImmutable::now())['resources'])->firstWhere('key', 'wood')['msUntilFull'];
+        $before = $full();
+
+        $this->actingAs($this->seller->user)->post("/spiel/dorf/{$this->seller->id}/markt/senden", ['x' => 100, 'y' => 110, 'goods' => ['wood' => 600]])->assertSessionHasNoErrors();
+        // 600 Holz weniger zu fördern sind bei 60 je Stunde zehn Stunden.
+        $this->assertEqualsWithDelta($before - 10 * 3_600_000, $after = $full(), 5);
+
+        $overview = app(VillageView::class)->overview(collect([$this->buyer->fresh('buildings')]), CarbonImmutable::now());
+        $this->assertSame($after, collect($overview[0]['resources'])->firstWhere('key', 'wood')['msUntilFull']);
+        $arrives = TradeTransport::sole()->arrives_at;
+        $this->advance($arrives->format('H:i:s.v'));
+        $this->assertEqualsWithDelta($after - $arrives->diffInMilliseconds(Carbon::parse('2026-05-01 12:00:00'), true), $full(), 5);
     }
 
     public function test_sending_is_checked(): void

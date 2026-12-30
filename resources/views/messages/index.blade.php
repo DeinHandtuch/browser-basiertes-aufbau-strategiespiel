@@ -1,7 +1,7 @@
 <x-layout title="Nachrichten">
     <h1>Nachrichten</h1>
     <div class="tabs"><a href="{{ route('messages.create') }}">Neue Nachricht</a></div>
-    <section class="card">
+    <section class="card" data-live="conversations">
         @if ($entries->isEmpty())
             <p>Du hast keine Nachrichten.</p>
         @else

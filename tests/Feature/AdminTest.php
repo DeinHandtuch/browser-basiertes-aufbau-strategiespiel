@@ -12,11 +12,14 @@ use App\Models\AdminAction;
 use App\Models\ContentReport;
 use App\Models\GameEvent;
 use App\Models\MultiAccountFlag;
+use App\Models\PlayerLogin;
 use App\Models\TradeTransport;
 use App\Models\User;
 use App\Models\Village;
 use App\Models\World;
+use App\Moderation\LoginTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -189,5 +192,63 @@ class AdminTest extends TestCase
         World::whereKey($village->world_id)->update(['finished_at' => now()]);
         $this->from('/spiel/doerfer')->post('/spiel/testdorf')->assertSessionHasErrors('game');
         $this->assertSame(2, $this->admin->villages()->count());
+    }
+
+    public function test_admins_delete_reports_even_against_themselves(): void
+    {
+        $report = fn (User $against, User $by, bool $done = false): int => ContentReport::forceCreate([
+            'type' => 'spieler', 'reference_id' => $against->id, 'reporter_id' => $by->id, 'reported_id' => $against->id,
+            'reason' => 'Test', 'handled_at' => $done ? now() : null,
+        ])->id;
+        $mine = $report($this->admin, $this->player);
+        $other = $report($this->player, $this->admin);
+        $done = $report($this->player, $this->moderator, true);
+        $left = fn (): array => ContentReport::orderBy('id')->pluck('id')->all();
+
+        // Moderatoren dürfen es nicht und sehen auch keine Kästchen.
+        $this->as($this->moderator)->get('/verwaltung/meldungen')->assertOk()->assertDontSee('ids[]', false);
+        $this->post('/verwaltung/meldungen/loeschen', ['ids' => [$mine]])->assertNotFound();
+
+        $this->as($this->admin)->get('/verwaltung/meldungen')->assertSee('ids[]', false);
+        $this->post('/verwaltung/meldungen/loeschen')->assertSessionHasErrors('ids');
+        $this->post('/verwaltung/meldungen/loeschen', ['ids' => [$mine]])->assertSessionHas('status', 'Die Meldung ist gelöscht.');
+        $this->assertSame([$other, $done], $left());
+
+        // "Alle" meint nur die angezeigte Liste und nichts, was danach dazukam.
+        $new = $report($this->player, $this->player);
+        $this->post('/verwaltung/meldungen/loeschen', ['until' => $done]);
+        $this->assertSame([$done, $new], $left());
+        $this->post('/verwaltung/meldungen/loeschen', ['until' => $new, 'erledigt' => 1])->assertRedirect('/verwaltung/meldungen?erledigt=1');
+        $this->assertSame([$new], $left());
+    }
+
+    public function test_admins_delete_log_entries_and_accesses(): void
+    {
+        foreach (range(1, 3) as $i) {
+            AdminAction::log($this->admin, 'test', null, "Eintrag {$i}");
+        }
+        $ids = AdminAction::orderBy('id')->pluck('id')->all();
+        $this->as($this->moderator)->get('/verwaltung/protokoll')->assertSee('Eintrag 1')->assertDontSee('ids[]', false);
+        $this->post('/verwaltung/protokoll/loeschen', ['ids' => $ids])->assertNotFound();
+        $this->post('/verwaltung/zugriffe/loeschen', ['until' => 99])->assertNotFound();
+
+        $this->as($this->admin)->get('/verwaltung/protokoll')->assertSee('ids[]', false);
+        $this->post('/verwaltung/protokoll/loeschen', ['ids' => [$ids[0], $ids[2]]])->assertSessionHas('status', '2 Einträge sind gelöscht.');
+        $this->assertSame([$ids[1]], AdminAction::pluck('id')->all());
+        $this->post('/verwaltung/protokoll/loeschen', ['until' => $ids[1]]);
+        $this->assertDatabaseCount('admin_actions', 0);
+
+        PlayerLogin::query()->delete();
+        foreach ([[$this->player, '203.0.113.7'], [$this->player, '203.0.113.8'], [$this->moderator, '198.51.100.1']] as [$user, $ip]) {
+            app(LoginTracker::class)->record($user, Request::create('/', server: ['REMOTE_ADDR' => $ip]));
+        }
+        $newest = PlayerLogin::max('id');
+        $this->get('/verwaltung/zugriffe')->assertSee('203.0.113.7')->assertSee('ids[]', false);
+        $this->post('/verwaltung/zugriffe/loeschen', ['ids' => [PlayerLogin::where('ip', '203.0.113.7')->value('id')]]);
+        $this->assertSame(['198.51.100.1', '203.0.113.8'], PlayerLogin::whereIn('ip', ['198.51.100.1', '203.0.113.7', '203.0.113.8'])->orderBy('ip')->pluck('ip')->all());
+        // Mit einer Suche nur deren Treffer
+        $this->post('/verwaltung/zugriffe/loeschen', ['until' => $newest, 'suche' => 'Spieler'])->assertRedirect('/verwaltung/zugriffe?suche=Spieler');
+        $this->assertDatabaseHas('player_logins', ['ip' => '198.51.100.1']);
+        $this->assertDatabaseMissing('player_logins', ['ip' => '203.0.113.8']);
     }
 }

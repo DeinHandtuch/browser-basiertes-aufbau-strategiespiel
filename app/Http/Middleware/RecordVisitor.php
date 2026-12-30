@@ -14,7 +14,9 @@ class RecordVisitor
     public function handle(Request $request, Closure $next): Response
     {
         // Ein Fehler hier, etwa ein voller Datenträger, darf niemanden aussperren.
-        rescue(fn () => $this->visitors->record($request));
+        if (! $request->routeIs('live')) {
+            rescue(fn () => $this->visitors->record($request));
+        }
 
         return $next($request);
     }

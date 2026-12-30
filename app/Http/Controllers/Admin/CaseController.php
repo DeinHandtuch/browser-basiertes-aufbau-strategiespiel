@@ -17,6 +17,8 @@ use Illuminate\View\View;
 /** Meldungen von Spielern und Hinweise auf Mehrfachkonten. */
 class CaseController extends Controller
 {
+    use DeletesSelection;
+
     public function reports(Request $request): View
     {
         $done = $request->boolean('erledigt');
@@ -26,7 +28,21 @@ class CaseController extends Controller
             'reports' => ContentReport::with(['reporter:id,name', 'reported:id,name,role'])
                 ->whereNull('handled_at', not: $done)->latest('id')
                 ->simplePaginate(config('game.social.per_page'))->withQueryString(),
+            'newest' => ContentReport::whereNull('handled_at', not: $done)->max('id'),
         ]);
+    }
+
+    /** Löscht die Meldungen selbst, auch solche gegen den Admin. Der gemeldete Text bleibt stehen. */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $done = $request->boolean('erledigt');
+        $count = $this->deleteSelection($request, ContentReport::whereNull('handled_at', not: $done));
+        if ($count > 0) {
+            AdminAction::log($request->user(), 'report', null, $count === 1 ? 'Eine Meldung gelöscht' : "{$count} Meldungen gelöscht");
+        }
+
+        return redirect()->route('admin.reports', $done ? ['erledigt' => 1] : [])
+            ->with('status', $count === 1 ? 'Die Meldung ist gelöscht.' : "{$count} Meldungen sind gelöscht.");
     }
 
     public function handle(Request $request, int $report): RedirectResponse

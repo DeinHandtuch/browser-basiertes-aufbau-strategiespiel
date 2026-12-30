@@ -93,4 +93,25 @@ class EconomyTest extends TestCase
         $this->assertSame(0, $economy->msUntilFull(1_200_000, 1, 1));
         $this->assertNull($economy->msUntilFull(0, 0, 1));
     }
+
+    public function test_deliveries_fill_the_storage_earlier(): void
+    {
+        $economy = new Economy(100, 1.0, 1000, 1.0, 1.0);
+        $hour = 3_600_000;
+
+        // 100 pro Stunde, Platz für 1000: ohne Lieferung 10 Stunden
+        $this->assertSame(10 * $hour, $economy->msUntilFull(0, 1, 1));
+        // 400 kommen nach einer Stunde an: noch 500 nach 1 Stunde, also 6 Stunden
+        $this->assertSame(6 * $hour, $economy->msUntilFull(0, 1, 1, [['ms' => $hour, 'amount' => 400]]));
+        $this->assertSame(3 * $hour, $economy->msUntilFull(0, 1, 1, [['ms' => $hour, 'amount' => 400], ['ms' => 2 * $hour, 'amount' => 300]]));
+        // Voll in dem Moment, in dem die Händler ankommen
+        $this->assertSame($hour, $economy->msUntilFull(0, 1, 1, [['ms' => $hour, 'amount' => 5000]]));
+        // Vorher schon voll, die Lieferung ändert nichts
+        $this->assertSame(10 * $hour, $economy->msUntilFull(0, 1, 1, [['ms' => 20 * $hour, 'amount' => 400]]));
+        // Ohne eigene Produktion zählt nur, was gebracht wird
+        $this->assertSame($hour, $economy->msUntilFull(600_000, 0, 1, [['ms' => $hour, 'amount' => 400]]));
+        $this->assertNull($economy->msUntilFull(0, 0, 1, [['ms' => $hour, 'amount' => 400]]));
+        // Schon da, nur noch nicht verbucht
+        $this->assertSame(0, $economy->msUntilFull(0, 1, 1, [['ms' => -5, 'amount' => 1000]]));
+    }
 }

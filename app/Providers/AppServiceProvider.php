@@ -60,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $player = fn (Request $request): string => $request->user() ? 'user:'.$request->user()->id : 'ip:'.$request->ip();
 
         RateLimiter::for('general', fn (Request $request) => Limit::perMinute($limit('requests_per_minute'))->by($player($request)));
+        RateLimiter::for('live', fn (Request $request) => Limit::perMinute($limit('live_per_minute'))->by($player($request)));
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute($limit('logins_per_minute'))->by($request->ip()));
         RateLimiter::for('register', fn (Request $request) => Limit::perHour($limit('registrations_per_hour'))->by($request->ip()));
         RateLimiter::for('write', fn (Request $request) => Limit::perMinute($limit('writes_per_minute'))->by($player($request)));

@@ -1,5 +1,6 @@
 @props(['movements', 'village'])
 @use(App\Support\Format)
+<div class="live" data-live="movements">
 @if ($movements->isNotEmpty())
     <section class="card" id="truppenbewegungen">
         <h2>Truppenbewegungen</h2>
@@ -24,3 +25,4 @@
         @endforeach
     </section>
 @endif
+</div>

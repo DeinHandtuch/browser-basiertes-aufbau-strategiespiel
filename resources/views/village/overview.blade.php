@@ -11,7 +11,7 @@
             <p class="hint">Nur für Admins: ein neues, voll ausgebautes Dorf mit vollem Lager. Es zählt in dieser Welt ganz normal mit, auch für Rangliste und Siegziel.</p>
         </form>
     @endif
-    <ul class="village-list">
+    <ul class="village-list" data-live="villages">
         @foreach ($rows as $row)
             @php($village = $row['village'])
             <li @class(['card', 'current' => $village->is($current)])>

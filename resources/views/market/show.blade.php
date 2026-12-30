@@ -5,7 +5,7 @@
         <h1>Markt</h1>
         <x-village-nav :village="$village" route="market.show"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
         <div>
-            <p><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
+            <p data-live="head"><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
             <p>Händler: <strong>{{ $free }} von {{ $total }}</strong> frei</p>
         </div>
     </div>
@@ -21,6 +21,7 @@
 
     <div class="columns">
         <div class="stack">
+            <div class="live" data-live="transports">
             @if ($transports->isNotEmpty())
                 <section class="card">
                     <h2>Unterwegs</h2>
@@ -38,6 +39,7 @@
                     @endforeach
                 </section>
             @endif
+            </div>
 
             <section class="card" id="angebote">
                 <h2>Angebote</h2>

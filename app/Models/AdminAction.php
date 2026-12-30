@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Protokoll der Spielleitung. Einträge werden nie geändert.
+ * Protokoll der Spielleitung. Einträge werden nie geändert, löschen können sie nur Admins.
  *
  * @property string $action
  * @property string|null $details

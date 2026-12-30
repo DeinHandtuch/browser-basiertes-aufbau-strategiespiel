@@ -17,6 +17,8 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    use DeletesSelection;
+
     public function index(): View
     {
         // Etwas Rückstand ist normal, der Worker schaut zweimal pro Sekunde nach.
@@ -42,7 +44,15 @@ class DashboardController extends Controller
     {
         return view('admin.log', [
             'actions' => AdminAction::with(['user:id,name', 'target:id,name'])->latest('id')->simplePaginate(config('game.social.per_page')),
+            'newest' => AdminAction::max('id'),
         ]);
+    }
+
+    public function destroyLog(Request $request): RedirectResponse
+    {
+        $count = $this->deleteSelection($request, AdminAction::query());
+
+        return redirect()->route('admin.log')->with('status', $count === 1 ? 'Der Eintrag ist gelöscht.' : "{$count} Einträge sind gelöscht.");
     }
 
     /** Startet ein gescheitertes Ereignis neu, nachdem die Ursache behoben ist. */

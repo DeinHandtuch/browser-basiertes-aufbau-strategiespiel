@@ -60,7 +60,8 @@ class EnterWorld
 
         // Die zuletzt besuchte Welt, sonst die, in der er zuletzt angefangen hat.
         $joined = WorldPlayer::where('user_id', $userId)->latest('id')->pluck('world_id');
-        $visited = $request->session()->get(self::KEY);
+        // Eine offene Seite fragt nach ihrer eigenen Welt, auch wenn ein anderer Tab gewechselt hat.
+        $visited = $request->routeIs('live') ? $request->integer('welt') : $request->session()->get(self::KEY);
         if ($joined->isNotEmpty()) {
             return $joined->contains($visited) ? $visited : $joined->first();
         }

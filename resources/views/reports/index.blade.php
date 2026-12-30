@@ -1,5 +1,5 @@
-<x-layout title="Berichte" script="reports">
-    <div class="village-head">
+<x-layout title="Berichte" script="select">
+    <div class="village-head" data-live="reports-head">
         <h1>Berichte</h1>
         @if ($reports->contains(fn ($r) => $r->read_at === null))
             <form method="post" action="{{ route('reports.read') }}">
@@ -8,11 +8,11 @@
             </form>
         @endif
     </div>
-    <section class="card">
+    <section class="card" data-live="reports">
         @if ($reports->isEmpty())
             <p>Noch keine Berichte. Sie entstehen, sobald Truppen angreifen oder spionieren.</p>
         @else
-            <form id="report-list" method="post" action="{{ route('reports.destroyMany') }}">
+            <form id="report-list" data-select method="post" action="{{ route('reports.destroyMany') }}">
                 @csrf
                 <input type="hidden" name="page" value="{{ $reports->currentPage() }}">
                 <div class="report-actions">
@@ -33,6 +33,7 @@
             </form>
         @endif
     </section>
+    <div class="live" data-live="reports-more">
     @if ($reports->hasPages())
         <nav class="pager" aria-label="Seiten">
             @if ($reports->previousPageUrl()) <a class="button secondary" href="{{ $reports->previousPageUrl() }}">Neuere</a> @endif
@@ -50,4 +51,5 @@
             </form>
         </details>
     @endif
+    </div>
 </x-layout>

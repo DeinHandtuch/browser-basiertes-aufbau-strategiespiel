@@ -3,7 +3,7 @@
     <div class="village-head centered">
         <h1>Truppen</h1>
         <x-village-nav :village="$village" route="troops.show"><a class="name" href="{{ route('village.show', $village->id) }}" title="Zurück ins Dorf">{{ $village->name }}</a></x-village-nav>
-        <p><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
+        <p data-live="head"><x-attacks :count="$attacks" :village="$attackedVillage" /> <x-population :used="$population" :capacity="$populationCapacity" :village="$village" /></p>
     </div>
 
     <x-resource-bar :resources="$resources" :capacity="$capacity" />

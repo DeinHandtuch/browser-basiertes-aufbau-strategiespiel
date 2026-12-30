@@ -539,14 +539,18 @@ class CombatTest extends TestCase
         $url = "/spiel/dorf/{$this->attacker->id}/umbenennen";
         $this->actingAs($this->attacker->user);
 
-        foreach (['St. Björn-am See', "D'Orf 2"] as $name) {
+        foreach (['St. Björn-am See', "D'Orf 2", '★ Burg #1 ★', '<b>x</b>', '---', '[NW] 100% & mehr!', '🏰👨‍👩‍👧 Heim ❤️', 'Orléans 東京'] as $name) {
             $this->post($url, ['name' => $name])->assertSessionHasNoErrors();
             $this->assertSame($name, $this->attacker->fresh()->name);
         }
-        foreach (['', 'ab', '<b>x</b>', str_repeat('a', 41), '---', "Dorf\n"] as $name) {
-            if ($name !== "Dorf\n") { // Leerraum am Ende entfernt Laravel
-                $this->post($url, ['name' => $name])->assertSessionHasErrors('name');
-            }
+        // Steuerzeichen, unsichtbare und leere Zeichen, umgedrehte Schrift, gestapelte Akzente
+        foreach (['', 'ab', str_repeat('a', 41), "Do\nrf", "Do\u{200B}rf", "Do\u{202E}rf", "Do\u{200D}rf", "\u{3164}\u{3164}\u{3164}", "\u{2800}\u{2800}\u{2800}", "Do\u{301}\u{301}\u{301}rf"] as $name) {
+            $this->post($url, ['name' => $name])->assertSessionHasErrors('name');
+        }
+        // Zeichen aus HTML bleiben Text.
+        $this->post($url, ['name' => '<b>x</b>']);
+        foreach (['/spiel/doerfer', "/spiel/dorf/{$this->attacker->id}", "/spiel/karte/dorf/{$this->attacker->id}"] as $page) {
+            $this->get($page)->assertSee('<b>x</b>')->assertDontSee('<b>x</b>', false);
         }
         $this->actingAs($this->defender->user)->post($url, ['name' => 'Gekapert'])->assertNotFound();
     }

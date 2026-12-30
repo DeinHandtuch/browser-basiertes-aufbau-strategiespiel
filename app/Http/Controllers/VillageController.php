@@ -59,8 +59,8 @@ class VillageController extends Controller
     public function rename(Request $request, int $village, VillageAction $action): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['bail', 'required', 'string', 'min:3', 'max:40', Rules::plainName()],
-        ], attributes: ['name' => 'Dorfname']);
+            'name' => ['bail', 'required', 'string', 'min:3', 'max:40', Rules::anyName()],
+        ], ['name.regex' => 'Der Name enthält unsichtbare oder nicht erlaubte Zeichen.'], ['name' => 'Dorfname']);
 
         $action->run($request->user(), $village, function (Village $village) use ($data): void {
             $village->name = $data['name'];
