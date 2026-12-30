@@ -5,6 +5,7 @@ namespace App\Moderation;
 use App\Enums\UserRole;
 use App\Exceptions\GameRuleException;
 use App\Models\AdminAction;
+use App\Models\ContentReport;
 use App\Models\User;
 use App\Models\WorldPlayer;
 use Carbon\CarbonImmutable;
@@ -58,15 +59,37 @@ class Sanctions
         }
     }
 
-    /** Entfernt Text und Bild eines Profils. */
-    public function clearProfile(User $by, User $target, WorldPlayer $profile): void
+    /** @param  string|null  $part  "text" oder "image", ohne Angabe beides */
+    public function clearProfile(User $by, User $target, WorldPlayer $profile, ?string $part = null): void
     {
         $this->mustOutrank($by, $target);
 
-        DB::transaction(function () use ($by, $target, $profile): void {
-            $profile->image()->delete();
-            $profile->forceFill(['description' => null])->save();
-            AdminAction::log($by, 'profile', $target, $profile->world->name);
+        DB::transaction(function () use ($by, $target, $profile, $part): void {
+            if ($part !== 'text') {
+                $profile->image()->delete();
+            }
+            if ($part !== 'image') {
+                $profile->forceFill(['description' => null])->save();
+            }
+            $what = ['text' => 'Beschreibung', 'image' => 'Bild'][$part] ?? 'Beschreibung und Bild';
+            AdminAction::log($by, 'profile', $target, "{$what} in {$profile->world->name}");
+        });
+    }
+
+    /** Löscht den gemeldeten Text für alle und erledigt jede Meldung dazu. Die Kopie in der Meldung bleibt als Beleg. */
+    public function removeReported(User $by, ContentReport $report): void
+    {
+        // Ist das Konto schon gelöscht, gibt es niemanden mehr, der höher stehen könnte.
+        if ($report->reported !== null) {
+            $this->mustOutrank($by, $report->reported);
+        }
+
+        DB::transaction(function () use ($by, $report): void {
+            $item = $report->item() ?? throw new GameRuleException('Dieser Text ist schon gelöscht.');
+            $item->removeText();
+            ContentReport::where('type', $report->type)->where('reference_id', $report->reference_id)->whereNull('handled_at')
+                ->update(['handled_at' => now(), 'handled_by' => $by->id]);
+            AdminAction::log($by, 'remove', $report->reported, "{$report->type->label()}, Meldung {$report->id}");
         });
     }
 

@@ -84,6 +84,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/spieler/{user}/profil/{world}/leeren', [PlayerController::class, 'clearProfile'])->whereNumber('world')->name('admin.profile.clear');
         Route::get('/meldungen', [CaseController::class, 'reports'])->name('admin.reports');
         Route::post('/meldungen/{report}/erledigt', [CaseController::class, 'handle'])->name('admin.reports.handle');
+        Route::post('/meldungen/{report}/loeschen', [CaseController::class, 'remove'])->name('admin.reports.remove');
         Route::get('/mehrfachkonten', [CaseController::class, 'flags'])->name('admin.flags');
         Route::post('/mehrfachkonten/{flag}', [CaseController::class, 'decide'])->name('admin.flags.decide');
 

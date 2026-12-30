@@ -62,7 +62,7 @@ class ContentReportController extends Controller
             ForumThread::whereKey($item->forum_thread_id)
                 ->where('tribe_id', $user->membership()->value('tribe_id'))->firstOrFail();
         }
-        abort_if($authorId === null || $authorId === $user->id, 404);
+        abort_if($authorId === null || $authorId === $user->id || $item?->isRemoved(), 404);
 
         return [User::findOrFail($authorId, ['id', 'name']), $item === null ? $text : $item->body];
     }

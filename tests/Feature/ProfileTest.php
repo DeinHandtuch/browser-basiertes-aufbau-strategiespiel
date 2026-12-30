@@ -139,11 +139,22 @@ class ProfileTest extends TestCase
         $this->assertSame('Böser Text', ContentReport::sole()->content);
         $url = "/verwaltung/spieler/{$this->user->id}/profil/".World::sole()->id.'/leeren';
         $this->post($url)->assertNotFound();
+        $this->get("/spiel/spieler/{$this->user->id}")->assertOk()->assertDontSee('Bild löschen');
 
         $this->actingAs(User::factory()->create(['role' => UserRole::Moderator]))->withSession(['auth.password_confirmed_at' => time()]);
         $this->get("/verwaltung/spieler/{$this->user->id}")->assertOk()->assertSee('Böser Text')->assertSee('/profilbild/');
-        $this->post($url)->assertSessionHasNoErrors();
+        // Bild und Beschreibung einzeln, auch von der öffentlichen Seite aus
+        $page = "/spiel/spieler/{$this->user->id}";
+        $this->get($page)->assertOk()->assertSee('Bild löschen')->assertSee('Beschreibung löschen');
+        $this->post($url, ['part' => 'quatsch'])->assertSessionHasErrors('part');
+        $this->from($page)->post($url, ['part' => 'image'])->assertRedirect($page)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('profile_images', 0);
+        $this->get($page)->assertSee('Böser Text')->assertDontSee('Bild löschen');
+        $this->from($page)->post($url, ['part' => 'text'])->assertRedirect($page);
+        $this->get($page)->assertDontSee('Böser Text')->assertDontSee('Profil bereinigen');
+        $this->user->forceFill(['role' => UserRole::Admin])->save();
+        $this->post($url)->assertSessionHasErrors('game');
+        $this->user->forceFill(['role' => UserRole::Player])->save();
         $this->assertDatabaseHas('admin_actions', ['action' => 'profile', 'target_id' => $this->user->id]);
         $this->get("/verwaltung/spieler/{$this->user->id}")->assertDontSee('Böser Text</p>', false)->assertSee('Profil geleert');
     }

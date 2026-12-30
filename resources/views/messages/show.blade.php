@@ -17,10 +17,12 @@
                     <header><strong><x-player :user="$message->user" /></strong><small><x-when :time="$message->created_at" /></small></header>
                     @if (in_array($message->user_id, $blockedIds, true))
                         <p class="hint">Diesen Spieler hast du blockiert.</p>
+                    @elseif ($message->isRemoved())
+                        <p class="hint">Von der Spielleitung gelöscht.</p>
                     @else
                         <div class="text">{{ $message->body }}</div>
                     @endif
-                    @if ($message->user_id !== null && $message->user_id !== auth()->id())
+                    @if ($message->user_id !== null && $message->user_id !== auth()->id() && ! $message->isRemoved())
                         <small><a href="{{ route('content-report', ['nachricht', $message->id]) }}">Melden</a></small>
                     @endif
                 </article>

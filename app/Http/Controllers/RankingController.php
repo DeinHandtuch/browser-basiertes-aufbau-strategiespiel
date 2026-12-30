@@ -26,7 +26,7 @@ class RankingController extends Controller
 
     public function player(Request $request, int $user): View
     {
-        $player = User::with('membership.tribe')->findOrFail($user, ['id', 'name']);
+        $player = User::with('membership.tribe')->findOrFail($user, ['id', 'name', 'role']);
 
         return view('player.show', [
             'player' => $player,

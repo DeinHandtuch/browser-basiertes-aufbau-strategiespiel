@@ -96,6 +96,55 @@ class AccountTest extends TestCase
         $this->get('/spiel/melden/quatsch/1')->assertNotFound();
     }
 
+    public function test_staff_can_delete_reported_texts_for_everyone(): void
+    {
+        $message = $this->message();
+        $cora = User::factory()->create(['name' => 'Cora']);
+        $this->actingAs($this->bert)->post("/spiel/melden/nachricht/{$message->id}", ['reason' => 'Beleidigung']);
+        ContentReport::forceCreate(['reporter_id' => $cora->id, 'reported_id' => $this->anna->id, 'type' => 'nachricht', 'reference_id' => $message->id, 'content' => 'Böser Text', 'reason' => 'Auch']);
+        $url = '/verwaltung/meldungen/'.ContentReport::oldest('id')->first()->id.'/loeschen';
+        $this->post($url)->assertNotFound();
+
+        $moderator = User::factory()->create(['role' => UserRole::Moderator]);
+        $this->actingAs($moderator)->withSession(['auth.password_confirmed_at' => time()]);
+
+        // Gegen Gleichgestellte entscheidet jemand Höheres.
+        $this->anna->forceFill(['role' => UserRole::Moderator])->save();
+        $this->get('/verwaltung/meldungen')->assertOk()->assertDontSee('Nachricht löschen');
+        $this->post($url)->assertSessionHasErrors('game');
+        $this->assertSame('Böser Text', $message->fresh()->body);
+        $this->anna->forceFill(['role' => UserRole::Player])->save();
+
+        $this->get('/verwaltung/meldungen')->assertSee('Nachricht löschen');
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertSame('', $message->fresh()->body);
+        $this->assertSame(0, ContentReport::whereNull('handled_at')->count());
+        $this->assertDatabaseHas('admin_actions', ['action' => 'remove', 'target_id' => $this->anna->id, 'user_id' => $moderator->id]);
+        $this->post($url)->assertSessionHasErrors('game');
+
+        // Der Beleg bleibt der Spielleitung, die Spieler sehen nur noch einen Hinweis.
+        $this->get('/verwaltung/meldungen?erledigt=1')->assertSee('Böser Text')->assertSee('für alle gelöscht')->assertDontSee('Nachricht löschen');
+        foreach ([$this->anna, $this->bert] as $user) {
+            $this->actingAs($user->fresh())->get("/spiel/nachrichten/{$message->conversation_id}")->assertOk()
+                ->assertSee('Von der Spielleitung gelöscht')->assertDontSee('Böser Text')->assertDontSee('Melden</a>', false);
+            $this->get('/spiel/nachrichten')->assertOk()->assertSee('Hallo');
+        }
+        $this->get("/spiel/melden/nachricht/{$message->id}")->assertNotFound();
+    }
+
+    public function test_staff_can_delete_reported_forum_posts(): void
+    {
+        $this->actingAs($this->anna)->post('/spiel/stamm/gruenden', ['name' => 'Stamm', 'tag' => 'ST']);
+        $this->post('/spiel/stamm/forum', ['title' => 'Thema', 'body' => 'Böser Beitrag']);
+        $post = ForumPost::sole();
+        $report = ContentReport::forceCreate(['reporter_id' => $this->bert->id, 'reported_id' => $this->anna->id, 'type' => 'beitrag', 'reference_id' => $post->id, 'content' => $post->body, 'reason' => 'x']);
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))->withSession(['auth.password_confirmed_at' => time()]);
+        $this->get('/verwaltung/meldungen')->assertSee('Forumsbeitrag löschen');
+        $this->post("/verwaltung/meldungen/{$report->id}/loeschen")->assertSessionHasNoErrors();
+        $this->actingAs($this->anna)->get("/spiel/stamm/forum/{$post->forum_thread_id}")->assertOk()->assertSee('Von der Spielleitung gelöscht')->assertDontSee('Böser Beitrag');
+    }
+
     public function test_forum_posts_can_only_be_reported_by_members(): void
     {
         $this->actingAs($this->anna)->post('/spiel/stamm/gruenden', ['name' => 'Stamm', 'tag' => 'ST']);

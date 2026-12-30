@@ -8,8 +8,12 @@
             @foreach ($posts as $post)
                 <article class="post">
                     <header><strong><x-player :user="$post->user" /></strong><small><x-when :time="$post->created_at" /></small></header>
-                    <div class="text">{{ $post->body }}</div>
-                    @if ($post->user_id !== null && $post->user_id !== $me->user_id)
+                    @if ($post->isRemoved())
+                        <p class="hint">Von der Spielleitung gelöscht.</p>
+                    @else
+                        <div class="text">{{ $post->body }}</div>
+                    @endif
+                    @if ($post->user_id !== null && $post->user_id !== $me->user_id && ! $post->isRemoved())
                         <small><a href="{{ route('content-report', ['beitrag', $post->id]) }}">Melden</a></small>
                     @endif
                     @if ($post->id !== $first && ($post->user_id === $me->user_id || $me->role->canManage()))

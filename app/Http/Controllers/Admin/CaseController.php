@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminAction;
 use App\Models\ContentReport;
 use App\Models\MultiAccountFlag;
+use App\Moderation\Sanctions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class CaseController extends Controller
 
         return view('admin.reports', [
             'done' => $done,
-            'reports' => ContentReport::with(['reporter:id,name', 'reported:id,name'])
+            'reports' => ContentReport::with(['reporter:id,name', 'reported:id,name,role'])
                 ->whereNull('handled_at', not: $done)->latest('id')
                 ->simplePaginate(config('game.social.per_page'))->withQueryString(),
         ]);
@@ -38,6 +39,14 @@ class CaseController extends Controller
         }
 
         return back()->with('status', 'Die Meldung ist erledigt.');
+    }
+
+    public function remove(Request $request, int $report, Sanctions $sanctions): RedirectResponse
+    {
+        $report = ContentReport::with('reported')->findOrFail($report);
+        $sanctions->removeReported($request->user(), $report);
+
+        return back()->with('status', "{$report->type->label()} gelöscht, die Meldung ist erledigt.");
     }
 
     public function flags(Request $request): View

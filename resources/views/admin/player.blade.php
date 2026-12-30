@@ -52,7 +52,7 @@
         @endif
 
         @if ($profiles->isNotEmpty())
-            <section class="card">
+            <section class="card" id="profile">
                 <h2>Profile</h2>
                 <ul class="items">
                     @foreach ($profiles as $profile)
@@ -61,7 +61,7 @@
                                 <div class="profile-head"><x-avatar :name="$player->name" :image="$profile->image" /><p class="text">{{ $profile->description }}</p></div>
                             </div>
                             @if ($outranks)
-                                <form method="post" action="{{ route('admin.profile.clear', [$player->id, $profile->world_id]) }}">@csrf<button class="button secondary" type="submit">Text und Bild entfernen</button></form>
+                                @include('admin.clear-profile')
                             @endif
                         </li>
                     @endforeach

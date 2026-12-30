@@ -56,7 +56,7 @@ class PlayerController extends Controller
             'logins' => $request->user()->role === UserRole::Admin
                 ? PlayerLogin::where('user_id', $user)->whereNotNull('ip')->latest('seen_at')->limit(20)->get() : collect(),
             'isAdmin' => $request->user()->role === UserRole::Admin,
-            'reports' => ContentReport::with(['reporter:id,name', 'reported:id,name'])->where('reported_id', $user)->latest('id')->limit(20)->get(),
+            'reports' => ContentReport::with(['reporter:id,name', 'reported:id,name,role'])->where('reported_id', $user)->latest('id')->limit(20)->get(),
             'flags' => MultiAccountFlag::with(['userA:id,name', 'userB:id,name'])
                 ->where(fn ($query) => $query->where('user_a_id', $user)->orWhere('user_b_id', $user))->orderByDesc('score')->limit(20)->get(),
             'actions' => AdminAction::with(['user:id,name', 'target:id,name'])->where('target_id', $user)->latest('id')->limit(20)->get(),
@@ -91,10 +91,13 @@ class PlayerController extends Controller
 
     public function clearProfile(Request $request, int $user, int $world): RedirectResponse
     {
+        $part = $request->validate(['part' => ['bail', 'nullable', 'string', Rule::in(['text', 'image'])]])['part'] ?? null;
         $profile = WorldPlayer::with('world')->where('user_id', $user)->where('world_id', $world)->firstOrFail();
-        $this->sanctions->clearProfile($request->user(), User::findOrFail($user), $profile);
+        $this->sanctions->clearProfile($request->user(), User::findOrFail($user), $profile, $part);
 
-        return $this->back($user, 'Das Profil ist geleert.');
+        // Die Knöpfe stehen auch auf der öffentlichen Seite des Spielers.
+        return back(fallback: route('admin.player', $user))
+            ->with('status', ['text' => 'Die Beschreibung ist gelöscht.', 'image' => 'Das Profilbild ist gelöscht.'][$part] ?? 'Das Profil ist geleert.');
     }
 
     public function role(Request $request, int $user): RedirectResponse

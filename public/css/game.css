@@ -593,3 +593,6 @@ tr.me > * { background: var(--me); }
 .choices form { padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; }
 .choices .button { width: 100%; }
 .choices .hint { margin: .75rem 0 0; }
+
+/* Spielleitung: Profil bereinigen */
+.clear-profile { margin: .5rem 0 1rem; }

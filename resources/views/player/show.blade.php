@@ -48,6 +48,13 @@
                 @endif
             </div>
         @endif
+        @if ($profile && ($profile->image || $profile->description !== null) && auth()->user()->role->rank() > $player->role->rank())
+            <details class="spaced">
+                <summary>Profil bereinigen</summary>
+                <p class="hint">Nur für die Spielleitung. Gelöschtes lässt sich nicht zurückholen.</p>
+                @include('admin.clear-profile')
+            </details>
+        @endif
         <h2>Dörfer</h2>
         @if ($villages->isEmpty())
             <p>Dieser Spieler hat gerade kein Dorf.</p>
